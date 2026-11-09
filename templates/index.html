@@ -52,6 +52,20 @@
   .theme{margin-left:auto;background:none;border:1.5px solid var(--border);color:var(--text-2);
          width:34px;height:34px;border-radius:999px;cursor:pointer;font-size:14px}
 
+  /* The runbook stays above the library, visible without expanding external services. */
+  .runbook{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;
+        margin-bottom:2rem;padding:1.65rem 1.8rem;border:1px solid #29634f;border-left:5px solid #b8f5cb;
+        border-radius:18px;background:#163c32;color:#f4fff7;text-decoration:none;
+        box-shadow:var(--shadow);transition:background .12s}
+  .runbook:hover{background:#1b4b3e}
+  .runbook:focus-visible{outline:3px solid var(--accent);outline-offset:5px}
+  .runbook-copy{flex:1 1 260px;min-width:0}
+  .runbook h2{font-size:clamp(22px,3.5vw,30px);font-weight:700;letter-spacing:-.035em;line-height:1.2}
+  .runbook p{margin-top:.55rem;color:#d0e9da;font-size:14px;line-height:1.6}
+  .runbook-action{display:inline-flex;align-items:center;justify-content:center;gap:.7rem;
+        min-height:46px;padding:.7rem 1.1rem;border-radius:999px;background:#b8f5cb;color:#12382c;
+        font-size:14px;font-weight:700;white-space:nowrap}
+
   /* Main library — the actual hosted static pages, the whole point of this app, so these read as
      the primary content: bigger type, bigger padding, more breathing room than the bookmark
      buttons below. */
@@ -213,6 +227,14 @@
     <span class="count">{{ visible_items|length }} page{{ 's' if visible_items|length != 1 }}</span>
     <button class="theme" onclick="var d=document.documentElement,n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;localStorage.setItem('lib-theme',n)">☾</button>
   </header>
+
+  <a class="runbook" href="{{ runbook_url }}" aria-labelledby="runbook-title" aria-describedby="runbook-description">
+    <div class="runbook-copy">
+      <h2 id="runbook-title">Home Assistant runbook</h2>
+      <p id="runbook-description">Troubleshooting, configuration &amp; recovery for the home setup.</p>
+    </div>
+    <span class="runbook-action">Open runbook <span aria-hidden="true">&rarr;</span></span>
+  </a>
 
   {% if visible_items %}
   <div class="grid">
