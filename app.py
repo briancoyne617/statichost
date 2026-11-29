@@ -29,7 +29,7 @@ import os
 import re
 import shutil
 import subprocess
-from datetime import datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from fastapi import FastAPI, Form, Request
@@ -219,6 +219,85 @@ def _discover() -> list[dict]:
     return out
 
 
+# --- Releases ("deploy board") ------------------------------------------------------------------
+# A collector on the t3code VM (`~/.local/bin/deploy-board-collect`, every 5 minutes) POSTs one JSON
+# snapshot of what is deployed where into the per-page storage API: namespace `_deploys`, key
+# `snapshot` (`_clean_ns` accepts any non-empty path without `..`, so the underscore name can never
+# collide with a hosted page). The homepage renders it as the "Releases" section. This is display
+# data from an untrusted-ish writer (anything on the LAN can POST to storage), so it is parsed
+# defensively: anything malformed degrades to "no Releases section", never a 500.
+DEPLOY_NS, DEPLOY_KEY = "_deploys", "snapshot"
+DEPLOY_STALE_MIN = 20
+_DEPLOY_STATES = {"live", "queued", "waiting", "held", "down", "unknown"}
+_DEPLOY_WHERE = {"phone", "vm", "pc", "docker-server", "queue"}
+
+
+def _s(v, limit: int) -> str:
+    return "" if v is None else str(v).strip()[:limit]
+
+
+def _age_text(minutes: int | None) -> str:
+    if minutes is None:
+        return "update time unknown"
+    if minutes < 1:
+        return "updated just now"
+    if minutes < 120:
+        return f"updated {minutes} min ago"
+    if minutes < 48 * 60:
+        return f"updated {minutes // 60} h ago"
+    return f"updated {minutes // (24 * 60)} days ago"
+
+
+def _load_deploys() -> dict | None:
+    """The sanitised snapshot for the template, or None when missing/unusable."""
+    try:
+        raw = _load_storage().get(DEPLOY_NS, {}).get(DEPLOY_KEY)
+        snap = json.loads(raw)
+        if not isinstance(snap, dict) or not isinstance(snap.get("projects"), list):
+            return None
+        projects = []
+        for pr in snap["projects"]:
+            if not isinstance(pr, dict) or not isinstance(pr.get("items"), list):
+                continue
+            items = []
+            for it in pr["items"]:
+                if not isinstance(it, dict):
+                    continue
+                state = _s(it.get("state"), 20).lower()
+                where = _s(it.get("where"), 20).lower()
+                url = _s(it.get("url"), 300)
+                items.append({
+                    "label": _s(it.get("label"), 80) or "(unnamed)",
+                    "where": where if where in _DEPLOY_WHERE else (where or "?"),
+                    "version": _s(it.get("version"), 60),
+                    "state": state if state in _DEPLOY_STATES else "unknown",
+                    "detail": _s(it.get("detail"), 300),
+                    # only plain web links; never javascript:/data: from stored data
+                    "url": url if url.lower().startswith(("http://", "https://")) else "",
+                })
+            if items:
+                projects.append({"name": _s(pr.get("name"), 80) or "(unnamed)", "rows": items})  # not "items": Jinja resolves dict.items first
+        if not projects:
+            return None
+        minutes = None
+        try:
+            gen = datetime.fromisoformat(_s(snap.get("generated"), 40).replace("Z", "+00:00"))
+            if gen.tzinfo is None:
+                gen = gen.replace(tzinfo=timezone.utc)
+            minutes = max(0, int((datetime.now(timezone.utc) - gen).total_seconds() // 60))
+        except Exception:
+            pass
+        return {
+            "projects": projects,
+            "age_text": _age_text(minutes),
+            "stale": minutes is None or minutes > DEPLOY_STALE_MIN,
+            "stale_minutes": minutes,
+            "collector": _s(snap.get("collector"), 40),
+        }
+    except Exception:
+        return None
+
+
 @app.get("/")
 async def index(request: Request, edit: int = 0):
     items = _discover()
@@ -233,6 +312,9 @@ async def index(request: Request, edit: int = 0):
         "show_deploy": local,
         "git_dirty": _git_dirty() if local else False,
         "external_links": EXTERNAL_LINKS,
+        "deploys": _load_deploys(),
+        # Shell (the Android launcher) adds `ShellPhone/<version>` to its home view's user agent
+        "is_shell": "ShellPhone" in request.headers.get("user-agent", ""),
     })
 
 

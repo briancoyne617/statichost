@@ -131,6 +131,58 @@
         background:linear-gradient(to top right,transparent calc(50% - 1px),
         var(--accent-2) calc(50% - 1px),var(--accent-2) calc(50% + 1px),transparent calc(50% + 1px));}
 
+  /* --- Phone tiles + Releases ("deploy board") ---------------------------------------------------
+     Brian is red-green colorblind, so state is never carried by hue alone: every state has a text
+     label AND its own silhouette (see the #i-* symbols), and the only colors are blue (--accent) vs
+     orange (--warn) vs grey. down gets a filled triangle + a thicker left bar. */
+  :root{--warn:#B45309}
+  html[data-theme="dark"]{--warn:#FFB454}
+  .sec-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text-2)}
+  .phone{margin-bottom:2rem}
+  .phone .sec-title{margin-bottom:.7rem}
+  .phone-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.7rem}
+  .phone-tile{display:flex;flex-direction:column;justify-content:center;gap:.15rem;min-height:72px;
+        padding:.8rem 1rem;text-decoration:none;color:inherit;background:var(--surface);
+        border:1.5px solid var(--border);border-radius:16px;box-shadow:var(--shadow);
+        transition:transform .12s,border-color .12s}
+  .phone-tile:hover,.phone-tile:active{transform:translateY(-2px);border-color:var(--accent)}
+  .phone-tile:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+  .pt-name{font-weight:600;font-size:16px;letter-spacing:-.01em}
+  .pt-sub{font-size:12.5px;color:var(--text-3)}
+
+  .releases{margin-top:2.75rem}
+  .rel-head{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:.8rem}
+  .rel-age{font-size:12.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
+  .rel-stale{display:flex;gap:.6rem;align-items:flex-start;margin-bottom:1rem;padding:.7rem .9rem;
+        border:1.5px solid var(--warn);border-left-width:6px;border-radius:12px;background:var(--surface);
+        font-size:13.5px;line-height:1.45}
+  .rel-stale svg{flex:0 0 auto;margin-top:.15rem;color:var(--warn)}
+  .rel-project{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;
+        box-shadow:var(--shadow);margin-bottom:1rem;overflow:hidden}
+  .rel-project h3{font-size:15px;font-weight:600;letter-spacing:-.01em;padding:.8rem 1rem .6rem}
+  .rel-list{list-style:none}
+  .rel-item{display:grid;grid-template-columns:5.6rem minmax(0,1fr);gap:.6rem;padding:.7rem 1rem;
+        border-top:1px solid var(--border);border-left:4px solid transparent}
+  .rel-item.st-down{border-left-color:var(--warn)}
+  .rel-state{display:flex;align-items:center;gap:.4rem;font-size:12.5px;font-weight:600;line-height:1.3}
+  .rel-state svg{flex:0 0 auto}
+  .st-live .rel-state,.st-queued .rel-state{color:var(--accent)}
+  .st-waiting .rel-state,.st-held .rel-state,.st-down .rel-state{color:var(--warn)}
+  .st-unknown .rel-state{color:var(--text-3)}
+  .rel-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .55rem}
+  .rel-label{font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
+  .rel-label a{color:inherit;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px}
+  .rel-label a:hover{text-decoration-color:var(--accent)}
+  .rel-where{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-2);
+        border:1px solid var(--border);border-radius:999px;padding:0 .5rem;line-height:1.6}
+  .rel-ver{font-size:12.5px;color:var(--text-2);font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+  .rel-detail{margin-top:.15rem;font-size:12px;color:var(--text-3);line-height:1.45;overflow-wrap:anywhere}
+  @media(max-width:480px){
+    .wrap{padding-top:1.5rem}
+    .rel-item{grid-template-columns:4.9rem minmax(0,1fr);gap:.5rem;padding:.7rem .75rem}
+    .rel-project h3{padding-left:.75rem;padding-right:.75rem}
+  }
+
   /* Discreet pencil, bottom-right. */
   .fab{position:fixed;right:20px;bottom:20px;width:44px;height:44px;border-radius:999px;
        background:var(--surface);border:1.5px solid var(--border);box-shadow:var(--shadow);
@@ -228,6 +280,19 @@
     <button class="theme" onclick="var d=document.documentElement,n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;localStorage.setItem('lib-theme',n)">☾</button>
   </header>
 
+  {% if is_shell %}
+  <section class="phone" aria-labelledby="phone-title">
+    <h2 class="sec-title" id="phone-title">Phone</h2>
+    <div class="phone-grid">
+      <a class="phone-tile" href="shell://t3code"><span class="pt-name">T3 Code</span><span class="pt-sub">Agent chat</span></a>
+      <a class="phone-tile" href="shell://browser"><span class="pt-name">Browser</span><span class="pt-sub">Web pages</span></a>
+      <a class="phone-tile" href="shell://display"><span class="pt-name">Display</span><span class="pt-sub">Night look &amp; brightness</span></a>
+      <a class="phone-tile" href="shell://hotkeys"><span class="pt-name">Hotkeys</span><span class="pt-sub">Volume-key shortcuts</span></a>
+      <a class="phone-tile" href="shell://glyphs"><span class="pt-name">Glyph alerts</span><span class="pt-sub">Screen-off alerts</span></a>
+    </div>
+  </section>
+  {% endif %}
+
   <a class="runbook" href="{{ runbook_url }}" aria-labelledby="runbook-title" aria-describedby="runbook-description">
     <div class="runbook-copy">
       <h2 id="runbook-title">Home Assistant runbook</h2>
@@ -251,6 +316,51 @@
     Nothing to show yet. Drop an <code>.html</code> file into the content folder &mdash; it appears
     here on its own.
   </div>
+  {% endif %}
+
+  {% if deploys %}
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
+    <symbol id="i-live" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="currentColor"/><path d="M4.7 8.2l2.3 2.3 4.4-4.8" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--surface)"/></symbol>
+    <symbol id="i-queued" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="5" cy="8" r="1.1" fill="currentColor"/><circle cx="8" cy="8" r="1.1" fill="currentColor"/><circle cx="11" cy="8" r="1.1" fill="currentColor"/></symbol>
+    <symbol id="i-waiting" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.4V8l2.5 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+    <symbol id="i-held" viewBox="0 0 16 16"><rect x="1.6" y="1.6" width="12.8" height="12.8" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5.2" y="4.8" width="1.9" height="6.4" fill="currentColor"/><rect x="8.9" y="4.8" width="1.9" height="6.4" fill="currentColor"/></symbol>
+    <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 1.2L15.2 14H.8z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 5.8v4" stroke-width="1.8" stroke-linecap="round" style="stroke:var(--surface)"/><circle cx="8" cy="11.9" r=".95" style="fill:var(--surface)"/></symbol>
+    <symbol id="i-unknown" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 2"/><path d="M6.3 6.3a1.8 1.8 0 1 1 2.6 1.6c-.6.35-.9.7-.9 1.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.5" r=".9" fill="currentColor"/></symbol>
+  </svg>
+  <section class="releases" aria-labelledby="rel-title">
+    <div class="rel-head">
+      <h2 class="sec-title" id="rel-title">Releases</h2>
+      <span class="rel-age">{{ deploys.age_text }}</span>
+    </div>
+    {% if deploys.stale %}
+    <div class="rel-stale" role="alert">
+      <svg width="18" height="18" aria-hidden="true"><use href="#i-down"/></svg>
+      <span><strong>Out of date.</strong>
+      {% if deploys.stale_minutes is none %}The snapshot has no readable timestamp.{% else %}The last update was {{ deploys.stale_minutes }} min ago (limit 20).{% endif %}
+      The collector may have stopped, so the states below may not be current.</span>
+    </div>
+    {% endif %}
+    {% for pr in deploys.projects %}
+    <div class="rel-project">
+      <h3>{{ pr.name }}</h3>
+      <ul class="rel-list">
+        {% for it in pr.rows %}
+        <li class="rel-item st-{{ it.state }}">
+          <div class="rel-state"><svg width="16" height="16" aria-hidden="true"><use href="#i-{{ it.state }}"/></svg><span>{{ it.state|capitalize }}</span></div>
+          <div class="rel-main">
+            <div class="rel-line">
+              <span class="rel-label">{% if it.url %}<a href="{{ it.url }}">{{ it.label }}</a>{% else %}{{ it.label }}{% endif %}</span>
+              <span class="rel-where">{{ it.where }}</span>
+              {% if it.version %}<span class="rel-ver">{{ it.version }}</span>{% endif %}
+            </div>
+            {% if it.detail %}<div class="rel-detail">{{ it.detail }}</div>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </section>
   {% endif %}
 
   {% if external_links %}
