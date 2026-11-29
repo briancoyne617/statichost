@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Media Pipeline</title>
+<style>
+:root{--bg:#12141a;--card:#1b1e27;--card2:#20242f;--fg:#e6e8ee;--dim:#9aa1b2;--line:#2c3140;
+--ok:#4caf7d;--warn:#d9a441;--bad:#e05555;--accent:#6c8cff;--mono:ui-monospace,Menlo,Consolas,monospace}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--fg);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding:18px;max-width:1200px;margin:0 auto}
+a{color:var(--accent);text-decoration:none}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:baseline;margin-bottom:6px}
+h1{font-size:22px;font-weight:600}
+.sub{color:var(--dim);font-size:13px}
+.banner{border-radius:8px;padding:10px 14px;margin:10px 0;font-size:14px;display:none}
+.banner.red{display:block;background:#3a1d20;border:1px solid var(--bad)}
+.banner.amber{display:block;background:#332a17;border:1px solid var(--warn)}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.stage{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px}
+.stage .n{font-size:26px;font-weight:700}
+.stage .t{color:var(--dim);font-size:12px;text-transform:uppercase;letter-spacing:.06em}
+.stage .s{font-size:12px;color:var(--dim);margin-top:2px}
+.stage.warn{border-color:var(--warn)} .stage.bad{border-color:var(--bad)}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px;margin:14px 0}
+.card h2{font-size:14px;text-transform:uppercase;letter-spacing:.06em;color:var(--dim);margin-bottom:10px;display:flex;justify-content:space-between;align-items:center}
+.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600}
+.pill.ok{background:#16301f;color:var(--ok)} .pill.warn{background:#332a17;color:var(--warn)}
+.pill.bad{background:#3a1d20;color:var(--bad)} .pill.dim{background:#262b38;color:var(--dim)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;color:var(--dim);font-size:12px;font-weight:500;padding:4px 8px;border-bottom:1px solid var(--line)}
+td{padding:6px 8px;border-bottom:1px solid var(--line);vertical-align:middle}
+tr:last-child td{border-bottom:none}
+.bar{background:#12141a;border:1px solid var(--line);border-radius:99px;height:8px;min-width:90px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--accent)}
+.bar i.done{background:var(--ok)}
+.badge{display:inline-block;padding:1px 8px;border-radius:6px;font-size:12px;font-family:var(--mono)}
+.badge.ok{background:#16301f;color:var(--ok)} .badge.bad{background:#3a1d20;color:var(--bad)}
+.badge.warn{background:#332a17;color:var(--warn)} .badge.dim{background:#262b38;color:var(--dim)}
+.mono{font-family:var(--mono);font-size:13px}
+.dim{color:var(--dim)} .small{font-size:12px}
+button{background:var(--card2);color:var(--fg);border:1px solid var(--line);border-radius:8px;padding:5px 12px;font-size:13px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button.primary{background:#2b3a6b;border-color:#3d5199}
+input,select{background:#12141a;color:var(--fg);border:1px solid var(--line);border-radius:6px;padding:4px 8px;font-size:13px}
+input{font-family:var(--mono)}
+.toast{position:fixed;bottom:18px;right:18px;background:var(--card2);border:1px solid var(--line);border-radius:10px;padding:10px 16px;font-size:14px;max-width:420px;box-shadow:0 4px 24px rgba(0,0,0,.5);display:none;z-index:9}
+.toast.ok{border-color:var(--ok)} .toast.bad{border-color:var(--bad)}
+.empty{color:var(--dim);font-size:14px;padding:8px 0}
+.trunc{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+@media (max-width:640px){.trunc{max-width:180px}body{padding:10px}}
+</style>
+</head>
+<body>
+<header>
+  <a href="/">&#8592; Library</a>
+  <h1>Media Pipeline</h1>
+  <span class="sub">auto-refreshes every 10s</span>
+</header>
+<div id="banners"></div>
+
+<div class="grid" id="stages"></div>
+
+<div class="card" id="tunnel-card"><h2>Tunnel &amp; VPN <span id="tunnel-pill"></span></h2>
+  <table><tbody id="tunnel-rows"></tbody></table>
+</div>
+
+<div class="card" id="dl-card"><h2>Downloads <span id="dl-meta" class="small dim"></span></h2>
+  <div id="dl-body"></div>
+</div>
+
+<div class="card"><h2>Screening — gatekeeper verdicts <span id="screen-meta" class="small dim"></span></h2>
+  <div id="screen-body"></div>
+</div>
+
+<div class="card"><h2>Quarantine — held, never deleted <span id="quar-meta" class="small dim"></span></h2>
+  <div id="quar-body"></div>
+</div>
+
+<div class="card"><h2>Intake — pending promote to library</h2>
+  <div id="intake-body"></div>
+</div>
+
+<div class="card"><h2>Output zone — library shelves <a class="small" href="http://192.168.0.222:8080">open on the Shelf &#8599;</a></h2>
+  <div id="lib-body"></div>
+</div>
+
+<p class="small dim" id="updated"></p>
+<div class="toast" id="toast"></div>
+
+<script>
+"use strict";
+const STAGE_ORDER = ["incomplete","complete","quarantine","intake","library"];
+const SHELVES = ["movies","tv","music","podcasts","audiobooks","books","photos","files"];
+const STATE_URL = "/raw/_pipeline/state.json";
+const STORAGE_URL = "/api/storage/pipeline.html";
+
+const fmtBytes = b => b < 1024 ? b+" B" : b < 1048576 ? (b/1024).toFixed(1)+" KB"
+  : b < 1073741824 ? (b/1048576).toFixed(1)+" MB" : (b/1073741824).toFixed(2)+" GB";
+const fmtSpeed = b => !b ? "" : fmtBytes(b)+"/s";
+const fmtEta = s => !s || s < 0 || s === 8640000 ? "∞" : s < 3600 ? Math.floor(s/60)+"m "+(s%60)+"s"
+  : Math.floor(s/3600)+"h "+Math.floor(s%3600/60)+"m";
+const ago = ts => !ts ? "" : (() => { const d = Math.max(0, Date.now()/1000 - ts);
+  return d < 90 ? Math.floor(d)+"s" : d < 5400 ? Math.floor(d/60)+"m" : d < 172800 ? Math.floor(d/3600)+"h" : Math.floor(d/86400)+"d"; })();
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const host = u => { try { return new URL(u).hostname; } catch { return u || "—"; } };
+
+function toast(msg, ok) {
+  const t = document.getElementById("toast");
+  t.textContent = msg; t.className = "toast " + (ok ? "ok" : "bad"); t.style.display = "block";
+  clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 6000);
+}
+
+function pill(text, cls) { return `<span class="pill ${cls}">${esc(text)}</span>`; }
+function badge(text, cls) { return `<span class="badge ${cls}">${esc(text)}</span>`; }
+
+function flags(s) {
+  const out = [];
+  const t = s.tunnel || {}, z = s.zones || {};
+  const hasPayload = (z.incomplete?.count || 0) + (z.complete?.count || 0) > 0;
+  if (t.gluetun !== "running" && hasPayload) out.push(["red", `Tunnel is ${t.gluetun || "offline"} but ${hasPayload ? "downloads exist in the wild zone" : ""} — qBittorrent is cut off from the network by design (kill switch).`]);
+  if (t.gluetun === "running" && t.health && t.health !== "healthy" && t.health !== "none") out.push(["red", `Gluetun health: ${t.health}`]);
+  if (t.gluetun === "running" && t.pf_requested && !t.forwarded_port) out.push(["amber", "Tunnel is up but the forwarded port hasn't arrived yet (PIA port forwarding pending)."]);
+  if (t.last_leaktest && t.last_leaktest.ok === false) out.push(["red", `Last leak test FAILED (${ago(t.last_leaktest.at)} ago): ${t.last_leaktest.detail}`]);
+  const q = s.screening?.quarantined24h || 0;
+  if (q > 0) out.push(["amber", `${q} download${q>1?"s":""} quarantined by the gatekeeper in the last 24h — review the screening log below.`]);
+  return out;
+}
+
+function render(s) {
+  const z = s.zones || {}, t = s.tunnel || {}, q = s.qbt || {}, lib = s.library || {}, sc = s.screening || {};
+
+  // banners
+  const fl = flags(s);
+  document.getElementById("banners").innerHTML = fl.map(([c, m]) => `<div class="banner ${c}">${esc(m)}</div>`).join("");
+
+  // stage strip
+  const libTotal = Object.values(lib.shelves || {}).reduce((a, b) => a + (b.items || 0), 0);
+  const cells = {
+    incomplete: { n: z.incomplete?.count ?? "–", s: fmtBytes(z.incomplete?.bytes||0) + (q.reachable && q.speed_dl ? " · " + fmtSpeed(q.speed_dl) : ""), cls: (t.gluetun !== "running" && z.incomplete?.count) ? "bad" : "" },
+    complete: { n: z.complete?.count ?? "–", s: "awaiting gatekeeper" },
+    quarantine: { n: z.quarantine?.count ?? "–", s: sc.quarantined24h ? sc.quarantined24h + " flagged 24h" : "held, never deleted", cls: (z.quarantine?.count) ? "warn" : "" },
+    intake: { n: z.intake?.count ?? "–", s: "promote to publish" },
+    library: { n: libTotal || "–", s: Object.keys(lib.shelves || {}).length + " shelves" },
+  };
+  document.getElementById("stages").innerHTML = STAGE_ORDER.map(k =>
+    `<div class="stage ${cells[k].cls||""}"><div class="t">${k}</div><div class="n">${cells[k].n}</div><div class="s">${esc(cells[k].s)}</div></div>`).join("");
+
+  // tunnel
+  const running = t.gluetun === "running";
+  const healthy = running && (t.health === "healthy" || t.health === "none");
+  document.getElementById("tunnel-pill").innerHTML =
+    !running ? pill("OFFLINE", "bad") : healthy ? pill("UP · healthy", "ok") : pill("up · " + t.health, "warn");
+  const leak = t.last_leaktest;
+  document.getElementById("tunnel-rows").innerHTML = [
+    ["Gluetun container", `${esc(t.gluetun||"missing")} / ${esc(t.health||"?")}`],
+    ["Forwarded port", t.forwarded_port ? `<span class="mono">${esc(t.forwarded_port)}</span>` : (t.pf_requested ? pill("pending", "warn") : pill("off", "dim"))],
+    ["Last leak test", leak ? (leak.ok ? badge("PASS "+ago(leak.at)+" ago","ok") : badge("FAIL "+ago(leak.at)+" ago","bad") + ` <span class="small dim">${esc(leak.detail)}</span>`) : badge("never run","dim")],
+    ["Run leak test", `<button id="leakbtn" class="primary">Leak test now</button> <span class="small dim">(fails closed: checks tunnel IP, netns binding, DNS)</span>`],
+  ].map(([k,v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("");
+  document.getElementById("leakbtn").onclick = () => { queueCmd({type:"leaktest"}, "Leak test queued — takes ~30s"); };
+
+  // downloads
+  const db = document.getElementById("dl-body");
+  document.getElementById("dl-meta").textContent = q.reachable ? "" : "";
+  if (!q.reachable) {
+    const why = q.auth === "not-configured" ? "qBittorrent WebUI credentials not set yet (QBIT_WEBUI_USER/PASS in torrents.env)" :
+      q.auth === "bad-creds" ? "WebUI credentials rejected" :
+      q.auth === "pending" ? "WebUI unreachable (is the stack up?)" : "unreachable";
+    db.innerHTML = `<div class="empty">qBittorrent offline — ${esc(why)}.</div>`;
+  } else if (!q.torrents.length) {
+    db.innerHTML = `<div class="empty">No torrents queued.</div>`;
+  } else {
+    db.innerHTML = `<table><tr><th>File</th><th>Progress</th><th>State</th><th>From</th><th>Seeds/Peers</th><th>Speed</th><th>ETA</th></tr>` +
+      q.torrents.map(t2 => `<tr>
+        <td class="trunc" title="${esc(t2.name)}">${esc(t2.name)}</td>
+        <td><div style="display:flex;gap:8px;align-items:center"><div class="bar"><i class="${t2.progress>=1?"done":""}" style="width:${Math.round(t2.progress*100)}%"></i></div><span class="small dim">${Math.round(t2.progress*100)}%</span></div></td>
+        <td>${badge(t2.state, t2.state==="downloading"?"ok":t2.state==="stalled"?"warn":"dim")}</td>
+        <td class="small dim">${esc(host(t2.tracker))}</td>
+        <td class="small">${t2.seeds}/${t2.peers}</td>
+        <td class="small mono">${fmtSpeed(t2.dlspeed)||"—"}</td>
+        <td class="small">${fmtEta(t2.eta)}</td></tr>`).join("") + `</table>`;
+  }
+
+  // screening
+  document.getElementById("screen-meta").textContent = sc.last_run ? "last run " + sc.last_run : "";
+  const sb = document.getElementById("screen-body");
+  sb.innerHTML = sc.recent.length ? `<table><tr><th>When</th><th>Verdict</th><th>Item</th><th>Reason</th></tr>` +
+    sc.recent.map(r => `<tr><td class="small dim mono">${esc(r.ts.slice(5,16))}</td>
+      <td>${badge(r.verdict, r.verdict==="moved"?"ok":r.verdict==="quarantine"?"bad":"warn")}</td>
+      <td class="trunc">${esc(r.name)}</td><td class="small dim trunc" title="${esc(r.detail)}">${esc(r.detail)}</td></tr>`).join("") + `</table>`
+    : `<div class="empty">No screening activity yet.</div>`;
+
+  // quarantine
+  document.getElementById("quar-meta").textContent = fmtBytes(z.quarantine?.bytes||0);
+  const qb2 = document.getElementById("quar-body");
+  qb2.innerHTML = z.quarantine?.recent?.length ? `<table><tr><th>Item</th><th>Size</th><th>Held</th></tr>` +
+    z.quarantine.recent.map(e => `<tr><td class="trunc" title="${esc(e.name)}">${esc(e.name)}</td>
+      <td class="small">${e.files>1 ? e.files+" files · " : ""}${fmtBytes(e.size)}</td><td class="small dim">${ago(e.mtime)} ago</td></tr>`).join("") + `</table>`
+    : `<div class="empty">Nothing quarantined. ✓</div>`;
+
+  // intake + promote controls
+  const ib = document.getElementById("intake-body");
+  ib.innerHTML = z.intake?.recent?.length ? `<table><tr><th>File</th><th>Size</th><th>Shelf</th><th>Folder name</th><th></th></tr>` +
+    z.intake.recent.map((e, i) => {
+      const m = e.name.match(/(.+?)\s*\((\d{4})\)/);
+      const guessShelf = m ? "movies" : "files";
+      const guessSub = e.name.replace(/\.[^.]+$/, "");
+      return `<tr>
+        <td class="trunc" title="${esc(e.name)}">${esc(e.name)}</td>
+        <td class="small">${fmtBytes(e.size)}</td>
+        <td><select id="shelf-${i}">${SHELVES.map(sh => `<option ${sh===guessShelf?"selected":""}>${sh}</option>`).join("")}</select></td>
+        <td><input id="sub-${i}" value="${esc(guessSub)}" size="22"></td>
+        <td><button data-i="${i}" data-name="${esc(e.name)}" class="promote primary">Promote</button></td></tr>`;
+    }).join("") + `</table>
+    <p class="small dim">Promote moves the file from intake into the library (movies land as <span class="mono">Title (Year)/Title (Year)</span> so Jellyfin matches them). It appears on the Shelf within a minute.</p>`
+    : `<div class="empty">Intake is empty.</div>`;
+  ib.querySelectorAll("button.promote").forEach(b => b.onclick = () => {
+    const i = b.dataset.i;
+    queueCmd({type:"promote", args:{name: b.dataset.name, shelf: document.getElementById("shelf-"+i).value,
+      sub: document.getElementById("sub-"+i).value.trim()}}, "Promoting…");
+  });
+
+  // library
+  const lb = document.getElementById("lib-body");
+  const shelvesHtml = Object.keys(lib.shelves||{}).length ?
+    `<div class="grid" style="margin:0 0 10px">` + Object.entries(lib.shelves).map(([k,v]) =>
+      `<div class="stage"><div class="t">${esc(k)}</div><div class="n">${v.items}</div><div class="s small dim">newest ${ago(v.newest)} ago</div></div>`).join("") + `</div>`
+    : `<div class="empty">Library empty — promote files from intake to fill shelves.</div>`;
+  lb.innerHTML = shelvesHtml + (lib.recent?.length ? `<table><tr><th>Shelf</th><th>Recent addition</th><th>Added</th></tr>` +
+    lib.recent.map(r => `<tr><td>${badge(r.shelf,"dim")}</td><td class="trunc" title="${esc(r.name)}">${esc(r.name)}</td>
+      <td class="small dim">${ago(r.mtime)} ago</td></tr>`).join("") + `</table>` : "");
+
+  document.getElementById("updated").textContent = "state generated " + ago(s.generated_at) + " ago · zones: wild → gatekeeper → intake → library (read-only to Jellyfin)";
+}
+
+async function queueCmd(cmd, msg) {
+  toast(msg || "queued…");
+  const id = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  cmd.id = id;
+  try {
+    const r = await fetch(STORAGE_URL, {method: "POST", credentials: "same-origin",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify({key: "cmd", value: JSON.stringify(cmd)})});
+    if (!r.ok) throw new Error("storage API " + r.status);
+  } catch (e) { toast("Failed to queue: " + e.message, false); return; }
+  for (let i = 0; i < 40; i++) {
+    await new Promise(res => setTimeout(res, 3000));
+    try {
+      const rr = await fetch(`/raw/_pipeline/results/${id}.json?t=${Date.now()}`);
+      if (!rr.ok) continue;
+      const res = await rr.json();
+      toast((res.ok ? "✓ " : "✗ ") + (res.detail || "done"), res.ok);
+      if (cmd.type === "leaktest") refresh();
+      return;
+    } catch { /* result not there yet */ }
+  }
+  toast("No result after 2 minutes — check the pipeline log on the VM.", false);
+}
+
+async function refresh() {
+  try {
+    let s;
+    if (window.__STATE__) s = window.__STATE__;
+    else {
+      const r = await fetch(STATE_URL + "?t=" + Date.now());
+      if (!r.ok) throw new Error(r.status);
+      s = await r.json();
+    }
+    render(s);
+  } catch (e) {
+    document.getElementById("banners").innerHTML =
+      `<div class="banner red">Pipeline state unavailable (${esc(e.message)}) — is the exporter cron running on the VM?</div>`;
+  }
+}
+refresh();
+setInterval(refresh, 10000);
+</script>
+</body>
+</html>
