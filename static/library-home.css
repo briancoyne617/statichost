@@ -1,0 +1,92 @@
+/* The Library home page: status lamps, phone tiles, page cards with color rails, the media-pipeline card,
+   and the redesigned Releases rows. Loaded after the inline styles in templates/index.html and after
+   library-controls.css (status colors, desktop palette, header controls). */
+
+.wrap{padding-top:2rem}
+@media(max-width:480px){.wrap{padding-top:1.1rem}}
+.lib-header h1{font-size:clamp(26px,5vw,38px)}
+
+/* ---- Status lamps: one per project, icon + count per state -------------------------------------------- */
+.lamps{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:.6rem;margin:0 0 1.6rem}
+.lamp{display:flex;flex-direction:column;gap:.4rem;padding:.7rem .85rem .75rem;text-decoration:none;color:var(--text);
+  background:color-mix(in srgb,var(--st-c) 11%,var(--surface));
+  border:1.5px solid color-mix(in srgb,var(--st-c) 40%,var(--border));border-left:7px solid var(--st-c);border-radius:14px;
+  transition:transform .12s,border-color .12s}
+.lamp:hover,.lamp:active{transform:translateY(-2px);border-color:var(--st-c)}
+.lamp:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+.lamp-name{font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase;color:var(--text-2)}
+.lamp-counts{display:flex;flex-wrap:wrap;gap:.2rem .85rem}
+.lamp-count{display:inline-flex;align-items:center;gap:.35rem;font-size:17px;font-weight:700;color:var(--st-c);font-variant-numeric:tabular-nums}
+.lamp-count svg{width:20px;height:20px}
+.lamp-count small{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+
+/* ---- Phone tiles ----------------------------------------------------------------------------------- */
+.phone{margin-bottom:1.6rem}
+.phone-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.phone-tile{flex-direction:row;align-items:center;gap:.85rem;min-height:76px;padding:.75rem 1rem;
+  border-left:6px solid var(--tile,var(--accent))}
+.pt-ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none;
+  color:var(--tile,var(--accent));background:color-mix(in srgb,var(--tile,var(--accent)) 16%,var(--surface))}
+.pt-ico svg{width:26px;height:26px}
+.pt-text{display:flex;flex-direction:column;min-width:0}
+
+/* ---- Featured runbook ----------------------------------------------------------------------------- */
+.runbook{background:color-mix(in srgb,var(--st-live) 17%,var(--surface));color:var(--text);
+  border:1.5px solid color-mix(in srgb,var(--st-live) 45%,var(--border));border-left:7px solid var(--st-live)}
+.runbook:hover{background:color-mix(in srgb,var(--st-live) 24%,var(--surface))}
+.runbook p{color:var(--text-2)}
+.runbook-action{background:var(--st-live);color:var(--bg)}
+.runbook-title{display:flex;align-items:center;gap:.7rem}
+.runbook-title svg{width:30px;height:30px;color:var(--st-live);flex:none}
+
+/* ---- Page cards: a colored rail and icon per card, so the grid reads at a glance ----------------------- */
+.grid{margin-bottom:0}
+.card{border-left:6px solid var(--rail,var(--accent));min-height:0;padding:1.15rem 1.3rem;display:flex;flex-direction:column;gap:.6rem}
+.card::before{display:none}
+.card-head{display:flex;align-items:center;gap:.8rem}
+.card-ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none;
+  color:var(--rail,var(--accent));background:color-mix(in srgb,var(--rail,var(--accent)) 16%,var(--surface))}
+.card-ico svg{width:23px;height:23px}
+.card .t{margin:0;font-size:18px}
+.card .n{margin:0}
+.card .m{margin-top:auto}
+.rail-0{--rail:var(--accent)} .rail-1{--rail:var(--st-live)} .rail-2{--rail:var(--st-held)} .rail-3{--rail:var(--st-warn)} .rail-4{--rail:var(--st-queued)}
+
+/* The media-pipeline card carries a live mini flow: downloads, gate, quarantine, intake, library. */
+.mini-flow{display:flex;align-items:center;gap:.15rem;margin-top:.15rem}
+.mini-node{display:flex;flex-direction:column;align-items:center;gap:.1rem;min-width:46px;color:var(--st-c,var(--text-2))}
+.mini-node svg{width:22px;height:22px}
+.mini-num{font-size:19px;font-weight:700;line-height:1;font-variant-numeric:tabular-nums}
+.mini-label{font-size:9.5px;font-weight:700;letter-spacing:.07em;text-transform:uppercase;color:var(--text-3)}
+.mini-wire{flex:1 1 0;min-width:14px;height:14px;color:var(--text-3);overflow:visible}
+.mini-wire path{fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-dasharray:2 4}
+.mini-wire.on{color:var(--accent)}
+.mini-wire.on path{stroke-dasharray:none}
+.mini-held{margin-left:.55rem;padding-left:.8rem;border-left:1.5px dashed var(--border)}
+
+/* ---- Releases --------------------------------------------------------------------------------------- */
+.releases{margin-top:2.2rem}
+.rel-head{margin-bottom:.9rem}
+.rel-project{border-left:7px solid var(--st-c,var(--border));scroll-margin-top:1rem}
+.rel-project h3{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:.4rem .8rem;
+  padding:.85rem 1rem .6rem;font-size:16px}
+.rel-sum{display:inline-flex;flex-wrap:wrap;gap:.2rem .8rem}
+.rel-item{grid-template-columns:3.9rem minmax(0,1fr);gap:.75rem;padding:.75rem 1rem;align-items:start;
+  border-left:0;background:color-mix(in srgb,var(--st-c) 6%,transparent)}
+.rel-lamp{display:flex;flex-direction:column;align-items:center;gap:.2rem;padding:.4rem .2rem .35rem;border-radius:12px;
+  color:var(--st-c);background:color-mix(in srgb,var(--st-c) 15%,var(--surface));
+  border:1.5px solid color-mix(in srgb,var(--st-c) 38%,transparent)}
+.rel-lamp svg{width:24px;height:24px}
+.rel-lamp span{font-size:10.5px;font-weight:700;letter-spacing:.05em;text-transform:uppercase}
+.rel-item.st-down{background:color-mix(in srgb,var(--st-c) 12%,transparent)}
+.rel-item.st-down > .rel-lamp{border-width:2.5px}
+.rel-item.st-unknown > .rel-lamp{border-style:dashed}
+.rel-where{display:inline-flex;align-items:center;gap:.3rem;font-size:11px;padding:.05rem .55rem .05rem .4rem;color:var(--text-2)}
+.rel-where svg{width:14px;height:14px}
+.rel-ver{font-size:12px;padding:.02rem .5rem;border-radius:7px;background:color-mix(in srgb,var(--st-c) 14%,var(--surface));color:var(--text)}
+.rel-label{font-size:15px}
+.rel-detail{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer;color:var(--text-2)}
+.rel-detail.open{-webkit-line-clamp:unset}
+@media(max-width:480px){
+  .rel-item{grid-template-columns:3.4rem minmax(0,1fr);gap:.55rem;padding:.7rem .75rem}
+}

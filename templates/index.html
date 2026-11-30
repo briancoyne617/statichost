@@ -8,7 +8,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
 <link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16.png">
 <link rel="apple-touch-icon" sizes="180x180" href="/static/favicon-180.png">
-<script>(function(){var t=localStorage.getItem('lib-theme');if(t)document.documentElement.dataset.theme=t;})();</script>
+<script src="/static/library-appearance.js"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -271,31 +271,62 @@
               border:1.5px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text)}
   .text-input:focus{outline:none;border-color:var(--accent)}
 </style>
+<link rel="stylesheet" href="/static/library-controls.css">
+<link rel="stylesheet" href="/static/library-home.css">
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <h1>{{ site_title }}</h1>
-    <span class="count">{{ visible_items|length }} page{{ 's' if visible_items|length != 1 }}</span>
-    <button class="theme" onclick="var d=document.documentElement,n=d.dataset.theme==='dark'?'light':'dark';d.dataset.theme=n;localStorage.setItem('lib-theme',n)">☾</button>
+  <header class="lib-header">
+    <div class="lib-title">
+      <h1>{{ site_title }}</h1>
+      <span class="count">{{ visible_items|length }} page{{ 's' if visible_items|length != 1 }}</span>
+    </div>
+    <div class="library-controls" aria-label="Library controls">
+      <button type="button" class="icon-btn has-label" data-library-sync aria-label="Sync desktop theme" title="Pull in the newest theme from the desktop"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-palette"/></svg><span class="btn-label">Sync theme</span></button>
+      <button type="button" class="icon-btn" data-library-theme aria-label="Switch to light theme"><svg aria-hidden="true" data-theme-icon><use href="/static/library-icons.svg#i-sun"/></svg></button>
+      {% if is_shell %}
+      <details class="library-tools" data-library-tools>
+        <summary aria-label="Phone tools" title="Phone tools"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-hammer"/></svg></summary>
+        <nav aria-label="Phone tools">
+          <span class="menu-title">Phone tools</span>
+          <a href="shell://display"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-display"/></svg>Display</a>
+          <a href="shell://hotkeys"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-keyboard"/></svg>Hotkeys</a>
+          <a href="shell://glyphs"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-sparkle"/></svg>Glyph alerts</a>
+          <a href="shell://t3-alerts"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-bell"/></svg>T3 alerts</a>
+          <a href="shell://dev"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-terminal"/></svg>Dev</a>
+        </nav>
+      </details>
+      {% endif %}
+    </div>
+    <div class="lib-caption"><span class="swatches" data-library-swatches hidden></span><span data-library-theme-name></span><span data-library-status role="status" aria-live="polite"></span></div>
   </header>
+
+  {% if deploys %}
+  <nav class="lamps" aria-label="Status at a glance">
+    {% for pr in deploys.projects %}
+    <a class="lamp st-{{ pr.overall }}" href="#proj-{{ pr.slug }}">
+      <span class="lamp-name">{{ pr.short }}</span>
+      <span class="lamp-counts">
+        {% for st, n in pr.summary %}<span class="lamp-count st-{{ st }}" title="{{ n }} {{ st }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ st }}"/></svg>{{ n }}<small>{{ st }}</small></span>{% endfor %}
+      </span>
+    </a>
+    {% endfor %}
+  </nav>
+  {% endif %}
 
   {% if is_shell %}
   <section class="phone" aria-labelledby="phone-title">
     <h2 class="sec-title" id="phone-title">Phone</h2>
     <div class="phone-grid">
-      <a class="phone-tile" href="shell://t3code"><span class="pt-name">T3 Code</span><span class="pt-sub">Agent chat</span></a>
-      <a class="phone-tile" href="shell://browser"><span class="pt-name">Browser</span><span class="pt-sub">Web pages</span></a>
-      <a class="phone-tile" href="shell://display"><span class="pt-name">Display</span><span class="pt-sub">Night look &amp; brightness</span></a>
-      <a class="phone-tile" href="shell://hotkeys"><span class="pt-name">Hotkeys</span><span class="pt-sub">Volume-key shortcuts</span></a>
-      <a class="phone-tile" href="shell://glyphs"><span class="pt-name">Glyph alerts</span><span class="pt-sub">Screen-off alerts</span></a>
+      <a class="phone-tile" href="shell://t3code" style="--tile:var(--st-live)"><span class="pt-ico"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-chat"/></svg></span><span class="pt-text"><span class="pt-name">T3 Code</span><span class="pt-sub">Agent chat</span></span></a>
+      <a class="phone-tile" href="shell://browser" style="--tile:var(--accent-2)"><span class="pt-ico"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-globe"/></svg></span><span class="pt-text"><span class="pt-name">Browser</span><span class="pt-sub">Web pages</span></span></a>
     </div>
   </section>
   {% endif %}
 
   <a class="runbook" href="{{ runbook_url }}" aria-labelledby="runbook-title" aria-describedby="runbook-description">
     <div class="runbook-copy">
-      <h2 id="runbook-title">Home Assistant runbook</h2>
+      <h2 id="runbook-title" class="runbook-title"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-book"/></svg>Home Assistant runbook</h2>
       <p id="runbook-description">Troubleshooting, configuration &amp; recovery for the home setup.</p>
     </div>
     <span class="runbook-action">Open runbook <span aria-hidden="true">&rarr;</span></span>
@@ -304,11 +335,26 @@
   {% if visible_items %}
   <div class="grid">
     {% for i in visible_items %}
-    <a class="card" href="/view/{{ i.path }}">
-      <div class="t">{{ i.title }}</div>
+    {% if i.path == 'pipeline.html' %}
+    <a class="card card-media rail-{{ loop.index0 % 5 }}" href="/view/{{ i.path }}" id="media-card">
+      <div class="card-head"><span class="card-ico"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-film"/></svg></span><div class="t">{{ i.title }}</div></div>
+      <div class="mini-flow" id="mini-flow" aria-label="Media pipeline at a glance">
+        <span class="mini-node" data-mini="dl"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-download"/></svg><span class="mini-num">–</span><span class="mini-label">Downloads</span></span>
+        <svg class="mini-wire" viewBox="0 0 40 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7 Q5 0 10 7 T20 7 T30 7 T40 7"/></svg>
+        <span class="mini-node" data-mini="intake"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-magnifier"/></svg><span class="mini-num">–</span><span class="mini-label">Intake</span></span>
+        <svg class="mini-wire" viewBox="0 0 40 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7 Q5 0 10 7 T20 7 T30 7 T40 7"/></svg>
+        <span class="mini-node" data-mini="lib"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-shelf"/></svg><span class="mini-num">–</span><span class="mini-label">Library</span></span>
+        <span class="mini-node mini-held" data-mini="quar"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-tray"/></svg><span class="mini-num">–</span><span class="mini-label">Held</span></span>
+      </div>
+      <div class="m"><span id="mini-note">Live from the pipeline</span></div>
+    </a>
+    {% else %}
+    <a class="card rail-{{ loop.index0 % 5 }}" href="/view/{{ i.path }}">
+      <div class="card-head"><span class="card-ico"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-doc"/></svg></span><div class="t">{{ i.title }}</div></div>
       {% if i.note %}<div class="n">{{ i.note }}</div>{% endif %}
       <div class="m"><span>{{ i.modified }}</span><span class="dot"></span><span>{{ i.kb }} KB</span></div>
     </a>
+    {% endif %}
     {% endfor %}
   </div>
   {% else %}
@@ -319,14 +365,6 @@
   {% endif %}
 
   {% if deploys %}
-  <svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false">
-    <symbol id="i-live" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="currentColor"/><path d="M4.7 8.2l2.3 2.3 4.4-4.8" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--surface)"/></symbol>
-    <symbol id="i-queued" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="5" cy="8" r="1.1" fill="currentColor"/><circle cx="8" cy="8" r="1.1" fill="currentColor"/><circle cx="11" cy="8" r="1.1" fill="currentColor"/></symbol>
-    <symbol id="i-waiting" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.4V8l2.5 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
-    <symbol id="i-held" viewBox="0 0 16 16"><rect x="1.6" y="1.6" width="12.8" height="12.8" rx="3" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="5.2" y="4.8" width="1.9" height="6.4" fill="currentColor"/><rect x="8.9" y="4.8" width="1.9" height="6.4" fill="currentColor"/></symbol>
-    <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 1.2L15.2 14H.8z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 5.8v4" stroke-width="1.8" stroke-linecap="round" style="stroke:var(--surface)"/><circle cx="8" cy="11.9" r=".95" style="fill:var(--surface)"/></symbol>
-    <symbol id="i-unknown" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 2"/><path d="M6.3 6.3a1.8 1.8 0 1 1 2.6 1.6c-.6.35-.9.7-.9 1.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.5" r=".9" fill="currentColor"/></symbol>
-  </svg>
   <section class="releases" aria-labelledby="rel-title">
     <div class="rel-head">
       <h2 class="sec-title" id="rel-title">Releases</h2>
@@ -334,23 +372,23 @@
     </div>
     {% if deploys.stale %}
     <div class="rel-stale" role="alert">
-      <svg width="18" height="18" aria-hidden="true"><use href="#i-down"/></svg>
+      <svg width="18" height="18" aria-hidden="true"><use href="/static/library-icons.svg#i-down"/></svg>
       <span><strong>Out of date.</strong>
       {% if deploys.stale_minutes is none %}The snapshot has no readable timestamp.{% else %}The last update was {{ deploys.stale_minutes }} min ago (limit 20).{% endif %}
       The collector may have stopped, so the states below may not be current.</span>
     </div>
     {% endif %}
     {% for pr in deploys.projects %}
-    <div class="rel-project">
-      <h3>{{ pr.name }}</h3>
+    <div class="rel-project st-{{ pr.overall }}" id="proj-{{ pr.slug }}">
+      <h3><span>{{ pr.name }}</span><span class="rel-sum">{% for st, n in pr.summary %}<span class="st-chip st-{{ st }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ st }}"/></svg>{{ n }} {{ st }}</span>{% endfor %}</span></h3>
       <ul class="rel-list">
         {% for it in pr.rows %}
         <li class="rel-item st-{{ it.state }}">
-          <div class="rel-state"><svg width="16" height="16" aria-hidden="true"><use href="#i-{{ it.state }}"/></svg><span>{{ it.state|capitalize }}</span></div>
+          <div class="rel-lamp" title="{{ it.state|capitalize }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ it.state }}"/></svg><span>{{ it.state }}</span></div>
           <div class="rel-main">
             <div class="rel-line">
               <span class="rel-label">{% if it.url %}<a href="{{ it.url }}">{{ it.label }}</a>{% else %}{{ it.label }}{% endif %}</span>
-              <span class="rel-where">{{ it.where }}</span>
+              <span class="rel-where">{% set wi = {'phone':'phone','vm':'server','pc':'pc','docker-server':'box','queue':'queue'}.get(it.where) %}{% if wi %}<svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ wi }}"/></svg>{% endif %}{{ it.where }}</span>
               {% if it.version %}<span class="rel-ver">{{ it.version }}</span>{% endif %}
             </div>
             {% if it.detail %}<div class="rel-detail">{{ it.detail }}</div>{% endif %}
@@ -434,6 +472,37 @@
   </script>
   {% endif %}
 </div>
+
+<script>
+// Release rows: tap a clamped detail line to read all of it.
+document.querySelectorAll('.rel-detail').forEach(function(el){
+  el.addEventListener('click', function(){ el.classList.toggle('open'); });
+});
+// The media-pipeline card shows the exporter's live counts (same file the pipeline page reads).
+(function(){
+  var card=document.getElementById('media-card'); if(!card) return;
+  var num=function(k,v){ var n=card.querySelector('[data-mini="'+k+'"]'); if(!n) return; n.querySelector('.mini-num').textContent=(v==null?'–':v);
+    return n; };
+  var state=function(n,st){ if(n){ n.classList.remove('st-live','st-waiting','st-held','st-down','st-unknown'); if(st) n.classList.add('st-'+st); } };
+  function paint(s){
+    var z=s.zones||{}, sc=s.screening||{}, lib=s.library||{}, q=s.qbt||{}, t=s.tunnel||{};
+    var shelves=Object.values(lib.shelves||{}).reduce(function(a,b){return a+((b&&b.items)||0);},0);
+    var dl=(z.incomplete&&z.incomplete.count)||0, held=(z.quarantine&&z.quarantine.count)||0, intake=(z.intake&&z.intake.count)||0;
+    state(num('dl',dl), t.gluetun&&t.gluetun!=='running'&&dl?'down':dl?'live':null);
+    state(num('quar',held), held?'held':null);
+    state(num('intake',intake), intake?'waiting':null);
+    state(num('lib',shelves), 'live');
+    var wires=card.querySelectorAll('.mini-wire');
+    var day=Date.now()/1000-86400;
+    var added=(lib.recent||[]).filter(function(r){ return r.mtime>day; }).length;
+    var busy=[q.reachable&&q.speed_dl>0, added>0];
+    wires.forEach(function(w,i){ w.classList.toggle('on', !!busy[i]); });
+    var note=document.getElementById('mini-note');
+    if(note) note.textContent=held?held+' held in quarantine':intake?intake+' waiting in intake':'All quiet';
+  }
+  fetch('/raw/_pipeline/state.json',{cache:'no-store'}).then(function(r){ return r.ok?r.json():null; }).then(function(s){ if(s) paint(s); }).catch(function(){});
+})();
+</script>
 
 <button class="fab" onclick="openEditor()" title="Edit which pages show, and what they're called" aria-label="Edit">
   <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">

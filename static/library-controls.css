@@ -1,0 +1,82 @@
+/* Shared by every Library page: the desktop palette mapping, status colors, and the header controls
+   (theme toggle, desktop-theme sync, phone-tools hammer menu). Loaded after a page's own styles.
+   No !important anywhere: library-appearance.js removes the Omarchy extension's data-omw hooks, so its
+   !important restyle never applies on these pages. */
+
+/* ---- Status colors -------------------------------------------------------------------------------
+   One color per status, separated by lightness and the blue/yellow axis (never red against green), and
+   every status also has its own icon shape and a text label (library-icons.svg). */
+:root{
+  --st-live:#0a6aa1; --st-queued:#3550d8; --st-warn:#8f5200; --st-held:#9b3a86; --st-down:#b8360b; --st-unknown:#6b665a;
+}
+html[data-theme="dark"]{
+  --st-live:#6cc4ff; --st-queued:#a4b8ff; --st-warn:#ffc46b; --st-held:#e59be0; --st-down:#ff8f66; --st-unknown:#a8a193;
+}
+.st-live{--st-c:var(--st-live)} .st-queued{--st-c:var(--st-queued)} .st-waiting{--st-c:var(--st-warn)}
+.st-held{--st-c:var(--st-held)} .st-down{--st-c:var(--st-down)} .st-unknown{--st-c:var(--st-unknown)}
+
+/* ---- Desktop palette: library-appearance.js sets --library-desktop-* and data-palette="desktop". ---- */
+html[data-palette="desktop"]{
+  --bg:var(--library-desktop-bg); --surface:var(--library-desktop-surface);
+  --text:var(--library-desktop-fg); --border:var(--library-desktop-border);
+  --accent:var(--library-desktop-accent); --accent-2:var(--library-desktop-accent2);
+  --text-2:color-mix(in srgb,var(--library-desktop-fg) 82%,var(--library-desktop-bg));
+  --text-3:color-mix(in srgb,var(--library-desktop-fg) 62%,var(--library-desktop-bg));
+  --st-live:var(--library-desktop-live); --st-queued:var(--library-desktop-queued); --st-warn:var(--library-desktop-warn);
+  --st-held:var(--library-desktop-held); --st-down:var(--library-desktop-down);
+  --st-unknown:color-mix(in srgb,var(--library-desktop-fg) 55%,var(--library-desktop-bg));
+  --warn:var(--library-desktop-warn); --amber:var(--library-desktop-warn); --green:var(--library-desktop-live);
+}
+html[data-palette="desktop"] body{
+  font-family:var(--library-desktop-font,"Space Grotesk"),-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
+}
+
+/* ---- Icons ---------------------------------------------------------------------------------------- */
+.ico{width:1.25em;height:1.25em;flex:none;display:inline-block;vertical-align:-.22em}
+.ico-lg{width:24px;height:24px}
+
+/* ---- Header --------------------------------------------------------------------------------------- */
+.lib-header{display:flex;align-items:center;flex-wrap:wrap;gap:.6rem 1rem;margin-bottom:1.5rem}
+.lib-title{display:flex;align-items:baseline;gap:.7rem;min-width:0;flex:1 1 auto}
+.lib-caption{flex:1 0 100%;display:flex;align-items:center;flex-wrap:wrap;gap:.2rem .6rem;min-height:1.3em;
+  font-size:12.5px;color:var(--text-3)}
+.lib-caption [data-library-status]{color:var(--text-2)}
+.lib-caption [data-library-status]:empty{display:none}
+.swatches{display:inline-flex;gap:4px}
+.swatches[hidden]{display:none}
+.swatches i{width:11px;height:11px;border-radius:50%;box-shadow:0 0 0 1px color-mix(in srgb,var(--text) 22%,transparent)}
+
+.library-controls{display:flex;align-items:center;gap:.5rem;margin-left:auto;position:relative}
+.icon-btn,.library-tools summary{display:inline-flex;align-items:center;justify-content:center;gap:.5rem;
+  min-width:44px;height:44px;padding:0;font:inherit;font-size:13px;font-weight:700;cursor:pointer;
+  color:var(--text);background:var(--surface);border:1.5px solid var(--border);border-radius:14px}
+.icon-btn svg,.library-tools summary svg{width:22px;height:22px}
+.icon-btn:hover,.library-tools summary:hover{border-color:var(--accent)}
+.icon-btn:focus-visible,.library-tools summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.icon-btn[disabled]{opacity:.6;cursor:progress}
+.icon-btn[aria-busy="true"] svg{animation:lib-spin 1s linear infinite}
+@keyframes lib-spin{to{transform:rotate(360deg)}}
+.icon-btn .btn-label{display:none}
+@media(min-width:640px){
+  .icon-btn.has-label{padding:0 .95rem}
+  .icon-btn.has-label .btn-label{display:inline}
+}
+@media(prefers-reduced-motion:reduce){.icon-btn[aria-busy="true"] svg{animation:none}}
+
+.library-tools{position:relative}
+.library-tools summary{list-style:none}
+.library-tools summary::-webkit-details-marker{display:none}
+.library-tools[open] summary{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,var(--surface))}
+.library-tools nav{position:absolute;right:0;top:calc(100% + .45rem);z-index:30;min-width:13.5rem;display:flex;flex-direction:column;
+  padding:.4rem;background:var(--surface);border:1.5px solid var(--border);border-radius:16px;
+  box-shadow:0 12px 32px rgba(0,0,0,.28)}
+.library-tools nav .menu-title{padding:.35rem .7rem .2rem;font-size:11px;letter-spacing:.08em;text-transform:uppercase;color:var(--text-3)}
+.library-tools nav a{display:flex;align-items:center;gap:.7rem;min-height:46px;padding:0 .8rem;border-radius:11px;
+  color:var(--text);text-decoration:none;font-size:14.5px;font-weight:600}
+.library-tools nav a svg{width:20px;height:20px;color:var(--accent)}
+.library-tools nav a:hover,.library-tools nav a:focus-visible{background:color-mix(in srgb,var(--accent) 12%,var(--surface));
+  outline:2px solid var(--accent);outline-offset:-2px}
+
+/* ---- Status chip: icon + label, tinted by the status color ----------------------------------------- */
+.st-chip{display:inline-flex;align-items:center;gap:.4rem;font-size:12.5px;font-weight:700;line-height:1.2;color:var(--st-c,var(--text-2))}
+.st-chip svg{width:18px;height:18px;flex:none}

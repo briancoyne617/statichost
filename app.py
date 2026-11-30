@@ -230,6 +230,8 @@ DEPLOY_NS, DEPLOY_KEY = "_deploys", "snapshot"
 DEPLOY_STALE_MIN = 20
 _DEPLOY_STATES = {"live", "queued", "waiting", "held", "down", "unknown"}
 _DEPLOY_WHERE = {"phone", "vm", "pc", "docker-server", "queue"}
+# Worst first: a project's lamp takes the most pressing state among its rows.
+_DEPLOY_ORDER = ["down", "held", "waiting", "unknown", "queued", "live"]
 
 
 def _s(v, limit: int) -> str:
@@ -276,7 +278,18 @@ def _load_deploys() -> dict | None:
                     "url": url if url.lower().startswith(("http://", "https://")) else "",
                 })
             if items:
-                projects.append({"name": _s(pr.get("name"), 80) or "(unnamed)", "rows": items})  # not "items": Jinja resolves dict.items first
+                name = _s(pr.get("name"), 80) or "(unnamed)"
+                short = re.sub(r"\s*\(.*$", "", name).strip() or name
+                short = {"Homelab services": "Homelab"}.get(short, short)
+                counts: dict[str, int] = {}
+                for it in items:
+                    counts[it["state"]] = counts.get(it["state"], 0) + 1
+                summary = [(st, counts[st]) for st in _DEPLOY_ORDER if st in counts]
+                projects.append({
+                    "name": name, "short": short, "slug": re.sub(r"[^a-z0-9]+", "-", short.lower()).strip("-") or "project",
+                    "summary": summary, "overall": summary[0][0],
+                    "rows": items,  # not "items": Jinja resolves dict.items first
+                })
         if not projects:
             return None
         minutes = None
