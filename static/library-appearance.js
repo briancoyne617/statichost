@@ -164,7 +164,7 @@
       // Back to the desktop theme's own mode means "follow the desktop" again.
       mode = snapshot && next === snapshot.mode ? 'desktop' : next;
       write(MODE, mode); write('lib-theme', next); apply();
-      say('Using ' + (api.palette ? pretty(snapshot.theme) : 'the Library ' + next + ' palette'));
+      say('');   // the caption already shows which palette is in use
     }));
     document.querySelectorAll('[data-library-sync]').forEach(button => button.addEventListener('click', async () => {
       button.disabled = true; button.setAttribute('aria-busy', 'true'); say('Syncing desktop theme…');
