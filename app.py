@@ -104,6 +104,91 @@ EXTERNAL_LINKS = [
 ]
 
 
+# Machines on the home page (layout "B: by machine"): every service link lives in the card of the machine it
+# runs on, with a health lamp taken from the deploy-board snapshot where the collector checks it ("check"
+# names a snapshot row label). EXTERNAL_LINKS above stays the source for the dev-instance hammer badges.
+MACHINES = [
+    {"name": "Docker VM", "where": "192.168.0.222", "services": [
+        {"name": "Library", "url": "http://192.168.0.222:8088", "check": "Library", "dev_url": "http://localhost:8001"},
+        {"name": "Stacks", "url": "http://192.168.0.222:8080", "check": "Stacks"},
+        {"name": "Jellyfin", "url": "http://192.168.0.222:8096", "check": "Jellyfin"},
+        {"name": "Media pipeline", "url": "/view/pipeline.html"},
+    ]},
+    {"name": "t3code VM", "where": "t3code.lan", "services": [
+        {"name": "T3 Code", "url": "http://t3code.lan:3773", "check": "Live web client (:3773)"},
+        {"name": "Preview", "url": "http://t3code.lan:3774", "check": "Preview (:3774)"},
+    ]},
+    {"name": "Home Assistant", "where": "192.168.0.227", "services": [
+        {"name": "Home Assistant", "url": "http://192.168.0.227:8123", "check": "Home Assistant"},
+    ]},
+    {"name": "AutoShopper VM", "where": "192.168.0.224", "services": [
+        {"name": "AutoShopper", "url": "http://192.168.0.224:8077", "check": "AutoShopper", "dev_url": "http://localhost:8077"},
+    ]},
+    {"name": "Network", "where": "Proxmox · WireGuard · Pi-hole", "services": [
+        {"name": "Proxmox", "url": "https://192.168.0.191:8006"},
+        {"name": "WireGuard", "url": "http://192.168.0.201:10086/#/signin"},
+        {"name": "Pi-hole", "url": "http://192.168.0.151/admin"},
+    ]},
+    {"name": "PC", "where": "192.168.0.184", "services": [
+        {"name": "T3 Code (PC)", "url": "http://192.168.0.184:3773", "check": "PC instance (:3773)"},
+        {"name": "Plot Finder", "url": None, "dev_url": "http://localhost:8000", "note": "dev only"},
+    ]},
+    {"name": "Millrock", "where": "second site", "services": [
+        {"name": "Proxmox", "url": "https://192.168.0.36:8006"},
+        {"name": "Home Assistant", "url": "http://192.168.0.205:8123"},
+    ]},
+]
+
+
+def _short_version(text: str) -> str:
+    """'0.1.32 (33)' stays; 'feat/phone-ui-2 d032f40' becomes 'd032f40'; empty stays empty."""
+    m = re.search(r"\b([0-9a-f]{7,})\b", text or "")
+    if m and not re.match(r"^\d+\.\d+", text or ""):
+        return m.group(1)[:7]
+    return (text or "").split(" ")[0]
+
+
+def _machines_and_matrix(deploys: dict | None):
+    """Machine cards with per-service lamps, and the one-glance matrix of things that live in more than one
+    place (Shell: source on the VM, installed on the phone; T3 Code: VM and PC). Single-place things such as
+    the media pipeline stay out of the matrix and only appear in their machine's card."""
+    rows = {}
+    if deploys:
+        for pr in deploys["projects"]:
+            for it in pr["rows"]:
+                rows.setdefault(it["label"], it)
+    worst = {st: i for i, st in enumerate(_DEPLOY_ORDER)}
+    machines = []
+    for m in MACHINES:
+        services, states = [], []
+        for sv in m["services"]:
+            row = rows.get(sv.get("check", ""))
+            st = row["state"] if row else None
+            if st:
+                states.append(st)
+            services.append({**sv, "state": st, "version": _short_version(row["version"]) if row else ""})
+        overall = min(states, key=lambda s: worst[s]) if states else None
+        machines.append({**m, "services": services, "overall": overall})
+
+    def cell(label, text=None):
+        row = rows.get(label)
+        if not row:
+            return None
+        return {"state": row["state"], "text": text or _short_version(row["version"]) or row["state"], "label": label}
+
+    matrix = []
+    shell_live = next((it for label, it in rows.items() if label.startswith("Release ") and it["state"] == "live"), None)
+    shell_phone = {"state": "live", "text": _short_version(shell_live["version"]), "label": shell_live["label"]} if shell_live else cell("Installed on phone")
+    if shell_phone or rows.get("Source (release worktree)"):
+        source = rows.get("Source (release worktree)")
+        source_cell = cell("Source (release worktree)", "newer source") if source and source["state"] != "live" else None
+        matrix.append({"name": "Shell", "cells": [shell_phone, source_cell, None]})
+    t3_vm = cell("Newest release (not live)", "new build") if rows.get("Newest release (not live)", {}).get("state") == "waiting" else cell("Live web client (:3773)")
+    if t3_vm or rows.get("PC instance (:3773)"):
+        matrix.append({"name": "T3 Code", "cells": [None, t3_vm, cell("PC instance (:3773)", "up")]})
+    return machines, matrix
+
+
 def _sync_sites():
     """Mirror sites/ (tracked in git — the pages you actually edit) into CONTENT_DIR (the live
     serving dir, which also holds _manifest.json/_storage.json — never touched here, only page
@@ -315,6 +400,8 @@ def _load_deploys() -> dict | None:
 async def index(request: Request, edit: int = 0):
     items = _discover()
     local = _is_local(request)
+    deploys = _load_deploys()
+    machines, matrix = _machines_and_matrix(deploys)
     return templates.TemplateResponse("index.html", {
         "request": request,
         "site_title": SITE_TITLE,
@@ -325,7 +412,9 @@ async def index(request: Request, edit: int = 0):
         "show_deploy": local,
         "git_dirty": _git_dirty() if local else False,
         "external_links": EXTERNAL_LINKS,
-        "deploys": _load_deploys(),
+        "deploys": deploys,
+        "machines": machines,
+        "matrix": matrix,
         # Shell (the Android launcher) adds `ShellPhone/<version>` to its home view's user agent
         "is_shell": "ShellPhone" in request.headers.get("user-agent", ""),
     })

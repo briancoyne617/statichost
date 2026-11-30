@@ -301,18 +301,6 @@
     <div class="lib-caption"><span class="swatches" data-library-swatches hidden></span><span data-library-theme-name></span><span data-library-status role="status" aria-live="polite"></span></div>
   </header>
 
-  {% if deploys %}
-  <nav class="lamps" aria-label="Status at a glance">
-    {% for pr in deploys.projects %}
-    <a class="lamp st-{{ pr.overall }}" href="#proj-{{ pr.slug }}">
-      <span class="lamp-name">{{ pr.short }}</span>
-      <span class="lamp-counts">
-        {% for st, n in pr.summary %}<span class="lamp-count st-{{ st }}" title="{{ n }} {{ st }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ st }}"/></svg>{{ n }}<small>{{ st }}</small></span>{% endfor %}
-      </span>
-    </a>
-    {% endfor %}
-  </nav>
-  {% endif %}
 
   {% if is_shell %}
   <section class="phone" aria-labelledby="phone-title">
@@ -324,6 +312,46 @@
     </div>
   </section>
   {% endif %}
+
+  {% if matrix %}
+  <section class="deploy-matrix" aria-labelledby="matrix-title">
+    <div class="rel-head"><h2 class="sec-title" id="matrix-title">Deployed in more than one place</h2>{% if deploys %}<span class="rel-age">{{ deploys.age_text }}</span>{% endif %}</div>
+    <div class="matrix-card">
+      <table class="matrix">
+        <thead><tr><th></th><th><svg aria-hidden="true"><use href="/static/library-icons.svg#i-phone"/></svg>Phone</th><th><svg aria-hidden="true"><use href="/static/library-icons.svg#i-server"/></svg>VM</th><th><svg aria-hidden="true"><use href="/static/library-icons.svg#i-pc"/></svg>PC</th></tr></thead>
+        <tbody>
+        {% for r in matrix %}
+          <tr><th scope="row">{{ r.name }}</th>
+          {% for c in r.cells %}
+            <td>{% if c %}<span class="mx st-{{ c.state }}" title="{{ c.label }}: {{ c.state }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ c.state }}"/></svg><b>{{ c.text }}</b><small>{{ c.state }}</small></span>{% else %}<span class="mx-none" aria-label="not deployed here">&ndash;</span>{% endif %}</td>
+          {% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="machines" aria-labelledby="mach-title">
+    <h2 class="sec-title" id="mach-title">Machines</h2>
+    <div class="mach-grid">
+    {% for m in machines %}
+      <div class="mach {% if m.overall %}st-{{ m.overall }}{% endif %}">
+        <div class="mach-head"><span class="mach-name">{{ m.name }}</span>{% if m.overall %}<span class="st-chip st-{{ m.overall }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ m.overall }}"/></svg>{{ m.overall }}</span>{% endif %}</div>
+        <div class="mach-where">{{ m.where }}</div>
+        <div class="mach-links">
+        {% for sv in m.services %}
+          <span class="svc-wrap">
+          {% if sv.url %}<a class="svc {% if sv.state %}st-{{ sv.state }}{% endif %}" href="{{ sv.url }}">{% if sv.state %}<svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ sv.state }}"/></svg>{% endif %}{{ sv.name }}</a>
+          {% else %}<span class="svc off" title="{{ sv.note or '' }}">{{ sv.name }}{% if sv.note %} · {{ sv.note }}{% endif %}</span>{% endif %}
+          {% if sv.dev_url %}<a class="hammer-btn off" data-dev-url="{{ sv.dev_url }}" title="Dev instance" aria-disabled="true"><svg width="12" height="12" aria-hidden="true"><use href="/static/library-icons.svg#i-hammer"/></svg></a>{% endif %}
+          </span>
+        {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+    </div>
+  </section>
 
   <a class="runbook" href="{{ runbook_url }}" aria-labelledby="runbook-title" aria-describedby="runbook-description">
     <div class="runbook-copy">
@@ -366,11 +394,8 @@
   {% endif %}
 
   {% if deploys %}
-  <section class="releases" aria-labelledby="rel-title">
-    <div class="rel-head">
-      <h2 class="sec-title" id="rel-title">Releases</h2>
-      <span class="rel-age">{{ deploys.age_text }}</span>
-    </div>
+  <details class="releases rel-details">
+    <summary class="rel-head"><h2 class="sec-title" id="rel-title">Release details</h2><span class="rel-age">{{ deploys.age_text }}</span></summary>
     {% if deploys.stale %}
     <div class="rel-stale" role="alert">
       <svg width="18" height="18" aria-hidden="true"><use href="/static/library-icons.svg#i-down"/></svg>
@@ -399,47 +424,10 @@
       </ul>
     </div>
     {% endfor %}
-  </section>
+  </details>
   {% endif %}
 
   {% if external_links %}
-  <details class="ext-section">
-    <summary class="ext-summary">External services</summary>
-    {% for section in external_links %}
-    <div class="ext-head">{{ section.section }}</div>
-    {% for group in section.groups %}
-    {% if group.heading %}<div class="ext-head ext-subhead">{{ group.heading }}</div>{% endif %}
-    <div class="ext-grid">
-      {% for l in group.links %}
-      <div class="ext-card-wrap">
-        {% if l.url %}
-        <a class="ext-card" href="{{ l.url }}" target="_blank" rel="noopener noreferrer"
-           {% if l.note %}title="{{ l.note }}"{% endif %}>
-          <div class="name">{{ l.name }}</div>
-          <div class="host">{{ l.host }}</div>
-        </a>
-        {% else %}
-        <div class="ext-card empty" {% if l.note %}title="{{ l.note }}"{% endif %}>
-          <div class="name">{{ l.name }}</div>
-          <div class="host">{{ l.host }}</div>
-        </div>
-        {% endif %}
-        {% if l.dev_url %}
-        <a class="hammer-btn off" data-dev-url="{{ l.dev_url }}" title="Dev instance" aria-disabled="true">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round">
-            <g transform="rotate(45 12 12)">
-              <rect x="8.5" y="2" width="7" height="6.5" rx="1.2"></rect>
-              <line x1="12" y1="9" x2="12" y2="21"></line>
-            </g>
-          </svg>
-        </a>
-        {% endif %}
-      </div>
-      {% endfor %}
-    </div>
-    {% endfor %}
-    {% endfor %}
-  </details>
   <script>
     // Every hammer badge starts .off/unclickable (no href) regardless of whether dev_url exists
     // — a configured dev server can still be down. mode:'no-cors' means we can't read the
