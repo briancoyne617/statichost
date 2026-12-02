@@ -210,6 +210,9 @@ _sync_sites()
 
 app = FastAPI(title="statichost")
 templates = Jinja2Templates(directory=str(Path(__file__).parent / "templates"))
+# The Library inlines its icon sprite: Shell serves the page through its own proxy and cache, where an
+# external <use href="/static/...svg#id"> came up blank (the settings cog).
+templates.env.globals["icon_sprite"] = (Path(__file__).parent / "static" / "library-icons.svg").read_text(encoding="utf-8")
 # App-level assets (favicon etc) — distinct from /raw, which is hosted CONTENT, not app chrome.
 app.mount("/static", StaticFiles(directory=str(Path(__file__).parent / "static")), name="static")
 

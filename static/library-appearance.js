@@ -112,7 +112,7 @@
       button.setAttribute('title', 'Switch to ' + next + ' theme');
       const label = button.querySelector('[data-theme-label]');
       if (label) label.textContent = next === 'dark' ? 'Dark' : 'Light';
-      button.querySelector('use')?.setAttribute('href', '/static/library-icons.svg#i-' + (next === 'dark' ? 'moon' : 'sun'));
+      button.querySelector('use')?.setAttribute('href', '#i-' + (next === 'dark' ? 'moon' : 'sun'));
     });
     document.querySelectorAll('[data-library-theme-name]').forEach(el => {
       el.textContent = palette && snapshot ? pretty(snapshot.theme) + (mode === 'desktop' ? ' · desktop' : '') : 'Library ' + theme;

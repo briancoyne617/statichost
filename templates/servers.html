@@ -4,6 +4,7 @@
 {% include "_library_head.html" %}
 </head>
 <body>
+<div hidden aria-hidden="true">{{ icon_sprite | safe }}</div>
 <div class="wrap">
   <header class="lib-header">
     <div class="lib-title">
@@ -13,7 +14,7 @@
   <h1 class="page-title">Servers</h1>
 
   {% if is_shell %}
-  <p class="page-links"><a class="svc" href="shell://dev"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-terminal"/></svg>Phone tests and demos</a></p>
+  <p class="page-links"><a class="svc" href="shell://dev"><svg aria-hidden="true"><use href="#i-terminal"/></svg>Phone tests and demos</a></p>
   {% endif %}
 
   {% if matrix %}
@@ -21,12 +22,12 @@
     <div class="rel-head"><h2 class="sec-title" id="matrix-title">Deployed in more than one place</h2>{% if deploys %}<span class="rel-age">{{ deploys.age_text }}</span>{% endif %}</div>
     <div class="matrix-card">
       <table class="matrix">
-        <thead><tr><th></th><th><svg aria-hidden="true"><use href="/static/library-icons.svg#i-phone"/></svg>Phone</th><th><svg aria-hidden="true"><use href="/static/library-icons.svg#i-server"/></svg>VM</th><th><svg aria-hidden="true"><use href="/static/library-icons.svg#i-pc"/></svg>PC</th></tr></thead>
+        <thead><tr><th></th><th><svg aria-hidden="true"><use href="#i-phone"/></svg>Phone</th><th><svg aria-hidden="true"><use href="#i-server"/></svg>VM</th><th><svg aria-hidden="true"><use href="#i-pc"/></svg>PC</th></tr></thead>
         <tbody>
         {% for r in matrix %}
           <tr><th scope="row">{{ r.name }}</th>
           {% for c in r.cells %}
-            <td>{% if c %}<span class="mx st-{{ c.state }}" title="{{ c.label }}: {{ c.state }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ c.state }}"/></svg><b>{{ c.text }}</b><small>{{ c.state }}</small></span>{% else %}<span class="mx-none" aria-label="not deployed here">&ndash;</span>{% endif %}</td>
+            <td>{% if c %}<span class="mx st-{{ c.state }}" title="{{ c.label }}: {{ c.state }}"><svg aria-hidden="true"><use href="#i-{{ c.state }}"/></svg><b>{{ c.text }}</b><small>{{ c.state }}</small></span>{% else %}<span class="mx-none" aria-label="not deployed here">&ndash;</span>{% endif %}</td>
           {% endfor %}</tr>
         {% endfor %}
         </tbody>
@@ -40,14 +41,14 @@
     <div class="mach-grid">
     {% for m in machines %}
       <div class="mach {% if m.overall %}st-{{ m.overall }}{% endif %}">
-        <div class="mach-head"><span class="mach-name">{{ m.name }}</span>{% if m.overall %}<span class="st-chip st-{{ m.overall }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ m.overall }}"/></svg>{{ m.overall }}</span>{% endif %}</div>
+        <div class="mach-head"><span class="mach-name">{{ m.name }}</span>{% if m.overall %}<span class="st-chip st-{{ m.overall }}"><svg aria-hidden="true"><use href="#i-{{ m.overall }}"/></svg>{{ m.overall }}</span>{% endif %}</div>
         <div class="mach-where">{{ m.where }}</div>
         <div class="mach-links">
         {% for sv in m.services %}
           <span class="svc-wrap">
-          {% if sv.url %}<a class="svc {% if sv.state %}st-{{ sv.state }}{% endif %}" href="{{ sv.url }}">{% if sv.state %}<svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ sv.state }}"/></svg>{% endif %}{{ sv.name }}</a>
+          {% if sv.url %}<a class="svc {% if sv.state %}st-{{ sv.state }}{% endif %}" href="{{ sv.url }}">{% if sv.state %}<svg aria-hidden="true"><use href="#i-{{ sv.state }}"/></svg>{% endif %}{{ sv.name }}</a>
           {% else %}<span class="svc off" title="{{ sv.note or '' }}">{{ sv.name }}{% if sv.note %} · {{ sv.note }}{% endif %}</span>{% endif %}
-          {% if sv.dev_url %}<a class="hammer-btn off" data-dev-url="{{ sv.dev_url }}" title="Dev instance" aria-disabled="true"><svg width="12" height="12" aria-hidden="true"><use href="/static/library-icons.svg#i-hammer"/></svg></a>{% endif %}
+          {% if sv.dev_url %}<a class="hammer-btn off" data-dev-url="{{ sv.dev_url }}" title="Dev instance" aria-disabled="true"><svg width="12" height="12" aria-hidden="true"><use href="#i-hammer"/></svg></a>{% endif %}
           </span>
         {% endfor %}
         </div>
@@ -61,7 +62,7 @@
     <summary class="rel-head"><h2 class="sec-title" id="rel-title">Release details</h2><span class="rel-age">{{ deploys.age_text }}</span></summary>
     {% if deploys.stale %}
     <div class="rel-stale" role="alert">
-      <svg width="18" height="18" aria-hidden="true"><use href="/static/library-icons.svg#i-down"/></svg>
+      <svg width="18" height="18" aria-hidden="true"><use href="#i-down"/></svg>
       <span><strong>Out of date.</strong>
       {% if deploys.stale_minutes is none %}The snapshot has no readable timestamp.{% else %}The last update was {{ deploys.stale_minutes }} min ago (limit 20).{% endif %}
       The collector may have stopped, so the states below may not be current.</span>
@@ -69,15 +70,15 @@
     {% endif %}
     {% for pr in deploys.projects %}
     <div class="rel-project st-{{ pr.overall }}" id="proj-{{ pr.slug }}">
-      <h3><span>{{ pr.name }}</span><span class="rel-sum">{% for st, n in pr.summary %}<span class="st-chip st-{{ st }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ st }}"/></svg>{{ n }} {{ st }}</span>{% endfor %}</span></h3>
+      <h3><span>{{ pr.name }}</span><span class="rel-sum">{% for st, n in pr.summary %}<span class="st-chip st-{{ st }}"><svg aria-hidden="true"><use href="#i-{{ st }}"/></svg>{{ n }} {{ st }}</span>{% endfor %}</span></h3>
       <ul class="rel-list">
         {% for it in pr.rows %}
         <li class="rel-item st-{{ it.state }}">
-          <div class="rel-lamp" title="{{ it.state|capitalize }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ it.state }}"/></svg><span>{{ it.state }}</span></div>
+          <div class="rel-lamp" title="{{ it.state|capitalize }}"><svg aria-hidden="true"><use href="#i-{{ it.state }}"/></svg><span>{{ it.state }}</span></div>
           <div class="rel-main">
             <div class="rel-line">
               <span class="rel-label">{% if it.url %}<a href="{{ it.url }}">{{ it.label }}</a>{% else %}{{ it.label }}{% endif %}</span>
-              <span class="rel-where">{% set wi = {'phone':'phone','vm':'server','pc':'pc','docker-server':'box','queue':'queue'}.get(it.where) %}{% if wi %}<svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ wi }}"/></svg>{% endif %}{{ it.where }}</span>
+              <span class="rel-where">{% set wi = {'phone':'phone','vm':'server','pc':'pc','docker-server':'box','queue':'queue'}.get(it.where) %}{% if wi %}<svg aria-hidden="true"><use href="#i-{{ wi }}"/></svg>{% endif %}{{ it.where }}</span>
               {% if it.version %}<span class="rel-ver">{{ it.version }}</span>{% endif %}
             </div>
             {% if it.detail %}<div class="rel-detail">{{ it.detail }}</div>{% endif %}

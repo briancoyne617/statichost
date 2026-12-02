@@ -4,6 +4,7 @@
 {% include "_library_head.html" %}
 </head>
 <body>
+<div hidden aria-hidden="true">{{ icon_sprite | safe }}</div>
 <div class="wrap">
   <header class="lib-header">
     <div class="lib-title">
@@ -11,26 +12,26 @@
     </div>
     <div class="library-controls" aria-label="Library controls">
       <details class="library-tools" data-library-tools>
-        <summary aria-label="Settings" title="Settings"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-cog"/></svg></summary>
+        <summary aria-label="Settings" title="Settings"><svg aria-hidden="true"><use href="#i-cog"/></svg></summary>
         <nav aria-label="Settings">
           <span class="menu-title">Settings</span>
           {% if is_shell %}
-          <a href="shell://browser-settings"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-globe"/></svg>Browser</a>
+          <a href="shell://browser-settings"><svg aria-hidden="true"><use href="#i-globe"/></svg>Browser</a>
           {% endif %}
           <details class="menu-sub">
-            <summary><svg aria-hidden="true"><use href="/static/library-icons.svg#i-palette"/></svg>Theme</summary>
+            <summary><svg aria-hidden="true"><use href="#i-palette"/></svg>Theme</summary>
             <div class="menu-sub-body">
-              <button type="button" class="menu-btn" data-library-theme aria-label="Switch to light theme"><svg aria-hidden="true" data-theme-icon><use href="/static/library-icons.svg#i-sun"/></svg><span>Switch to <span data-theme-label></span></span></button>
-              <button type="button" class="menu-btn" data-library-sync aria-label="Sync desktop theme" title="Pull in the newest theme from the desktop"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-palette"/></svg><span>Sync theme</span></button>
+              <button type="button" class="menu-btn" data-library-theme aria-label="Switch to light theme"><svg aria-hidden="true" data-theme-icon><use href="#i-sun"/></svg><span>Switch to <span data-theme-label></span></span></button>
+              <button type="button" class="menu-btn" data-library-sync aria-label="Sync desktop theme" title="Pull in the newest theme from the desktop"><svg aria-hidden="true"><use href="#i-palette"/></svg><span>Sync theme</span></button>
               <div class="lib-caption"><span class="swatches" data-library-swatches hidden></span><span data-library-theme-name></span><span data-library-status role="status" aria-live="polite"></span></div>
             </div>
           </details>
           {% if is_shell %}
-          <a href="shell://display"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-display"/></svg>Display</a>
-          <a href="shell://hotkeys"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-keyboard"/></svg>Hotkeys</a>
-          <a href="shell://alerts"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-bell"/></svg>Alerts</a>
+          <a href="shell://display"><svg aria-hidden="true"><use href="#i-display"/></svg>Display</a>
+          <a href="shell://hotkeys"><svg aria-hidden="true"><use href="#i-keyboard"/></svg>Hotkeys</a>
+          <a href="shell://alerts"><svg aria-hidden="true"><use href="#i-bell"/></svg>Alerts</a>
           {% endif %}
-          <a href="/servers"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-terminal"/></svg>Dev</a>
+          <a href="/servers"><svg aria-hidden="true"><use href="#i-terminal"/></svg>Dev</a>
         </nav>
       </details>
     </div>
@@ -39,12 +40,12 @@
   <section class="phone" aria-label="Shortcuts">
     <div class="phone-grid">
       {% if is_shell %}
-      <a class="phone-tile" href="shell://messages" style="--tile:var(--st-warn)"><span class="pt-ico"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-chat"/></svg></span><span class="pt-text"><span class="pt-name">Messages</span><span class="pt-sub">Texts</span></span></a>
-      <a class="phone-tile" href="shell://browser" style="--tile:var(--accent-2)"><span class="pt-ico"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-globe"/></svg></span><span class="pt-text"><span class="pt-name">Browser</span><span class="pt-sub">Web pages</span></span></a>
+      <a class="phone-tile" href="shell://messages" style="--tile:var(--st-warn)" aria-label="Messages" title="Messages"><svg aria-hidden="true"><use href="#i-chat"/></svg></a>
+      <a class="phone-tile" href="shell://browser" style="--tile:var(--accent-2)" aria-label="Browser" title="Browser"><svg aria-hidden="true"><use href="#i-globe"/></svg></a>
       {% endif %}
-      <a class="phone-tile" href="http://192.168.0.222:8080" style="--tile:var(--st-queued)"><span class="pt-ico"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-box"/></svg></span><span class="pt-text"><span class="pt-name">Stacks</span><span class="pt-sub">Containers</span></span></a>
+      <a class="phone-tile" href="http://192.168.0.222:8080" style="--tile:var(--st-queued)" aria-label="Stacks" title="Stacks"><svg aria-hidden="true"><use href="#i-play"/></svg></a>
       {% if is_shell %}
-      <a class="phone-tile" href="shell://t3code" style="--tile:var(--st-live)"><span class="pt-ico"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-terminal"/></svg></span><span class="pt-text"><span class="pt-name">T3 Code</span><span class="pt-sub">Agent chat</span></span></a>
+      <a class="phone-tile" href="shell://t3code" style="--tile:var(--st-live)" aria-label="T3 Code" title="T3 Code"><svg aria-hidden="true"><use href="#i-terminal"/></svg></a>
       {% endif %}
     </div>
   </section>
@@ -54,20 +55,20 @@
     {% for i in visible_items %}
     {% if i.path == 'pipeline.html' %}
     <a class="card card-media rail-{{ loop.index0 % 5 }}" href="/view/{{ i.path }}" id="media-card">
-      <div class="card-head"><span class="card-ico"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-film"/></svg></span><div class="t">{{ i.title }}</div></div>
+      <div class="card-head"><span class="card-ico"><svg aria-hidden="true"><use href="#i-film"/></svg></span><div class="t">{{ i.title }}</div></div>
       <div class="mini-flow" id="mini-flow" aria-label="Media pipeline at a glance">
-        <span class="mini-node" data-mini="dl"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-download"/></svg><span class="mini-num">–</span><span class="mini-label">Downloads</span></span>
+        <span class="mini-node" data-mini="dl"><svg aria-hidden="true"><use href="#i-download"/></svg><span class="mini-num">–</span><span class="mini-label">Downloads</span></span>
         <svg class="mini-wire" viewBox="0 0 40 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7 Q5 0 10 7 T20 7 T30 7 T40 7"/></svg>
-        <span class="mini-node" data-mini="intake"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-magnifier"/></svg><span class="mini-num">–</span><span class="mini-label">Intake</span></span>
+        <span class="mini-node" data-mini="intake"><svg aria-hidden="true"><use href="#i-magnifier"/></svg><span class="mini-num">–</span><span class="mini-label">Intake</span></span>
         <svg class="mini-wire" viewBox="0 0 40 14" preserveAspectRatio="none" aria-hidden="true"><path d="M0 7 Q5 0 10 7 T20 7 T30 7 T40 7"/></svg>
-        <span class="mini-node" data-mini="lib"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-shelf"/></svg><span class="mini-num">–</span><span class="mini-label">Library</span></span>
-        <span class="mini-node mini-held" data-mini="quar"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-tray"/></svg><span class="mini-num">–</span><span class="mini-label">Held</span></span>
+        <span class="mini-node" data-mini="lib"><svg aria-hidden="true"><use href="#i-shelf"/></svg><span class="mini-num">–</span><span class="mini-label">Library</span></span>
+        <span class="mini-node mini-held" data-mini="quar"><svg aria-hidden="true"><use href="#i-tray"/></svg><span class="mini-num">–</span><span class="mini-label">Held</span></span>
       </div>
       <div class="m"><span id="mini-note">Live from the pipeline</span></div>
     </a>
     {% else %}
     <a class="card rail-{{ loop.index0 % 5 }}" href="/view/{{ i.path }}">
-      <div class="card-head"><span class="card-ico"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-doc"/></svg></span><div class="t">{{ i.title }}</div></div>
+      <div class="card-head"><span class="card-ico"><svg aria-hidden="true"><use href="#i-doc"/></svg></span><div class="t">{{ i.title }}</div></div>
       {% if i.note %}<div class="n">{{ i.note }}</div>{% endif %}
       <div class="m"><span>{{ i.modified }}</span><span class="dot"></span><span>{{ i.kb }} KB</span></div>
     </a>
@@ -83,7 +84,7 @@
 
   <a class="runbook" href="{{ runbook_url }}" aria-labelledby="runbook-title" aria-describedby="runbook-description">
     <div class="runbook-copy">
-      <h2 id="runbook-title" class="runbook-title"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-book"/></svg>Home Assistant runbook</h2>
+      <h2 id="runbook-title" class="runbook-title"><svg aria-hidden="true"><use href="#i-book"/></svg>Home Assistant runbook</h2>
       <p id="runbook-description">Troubleshooting, configuration &amp; recovery for the home setup.</p>
     </div>
     <span class="runbook-action">Open runbook <span aria-hidden="true">&rarr;</span></span>

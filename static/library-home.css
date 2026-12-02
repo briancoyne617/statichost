@@ -21,14 +21,15 @@
 .lamp-count small{font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
 
 /* ---- Phone tiles ----------------------------------------------------------------------------------- */
-.phone{margin-bottom:1.6rem}
-.phone-grid{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
-.phone-tile{flex-direction:row;align-items:center;gap:.85rem;min-height:76px;padding:.75rem 1rem;
-  border-left:6px solid var(--tile,var(--accent))}
-.pt-ico{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;flex:none;
-  color:var(--tile,var(--accent));background:color-mix(in srgb,var(--tile,var(--accent)) 16%,var(--surface))}
-.pt-ico svg{width:26px;height:26px}
-.pt-text{display:flex;flex-direction:column;min-width:0}
+.phone{margin-bottom:1.15rem}
+.phone-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:.7rem}
+@media(min-width:640px){.phone-grid{grid-template-columns:repeat(4,minmax(0,96px))}}
+.phone-tile{display:grid;place-items:center;aspect-ratio:1;min-height:0;padding:0;border-radius:18px;text-decoration:none;
+  color:var(--tile,var(--accent));background:color-mix(in srgb,var(--tile,var(--accent)) 16%,var(--surface));
+  border:1.5px solid color-mix(in srgb,var(--tile,var(--accent)) 40%,var(--border))}
+.phone-tile svg{width:38px;height:38px}
+.phone-tile:hover{border-color:var(--tile,var(--accent))}
+.phone-tile:focus-visible{outline:3px solid var(--tile,var(--accent));outline-offset:2px}
 
 /* ---- Featured runbook ----------------------------------------------------------------------------- */
 .runbook{background:color-mix(in srgb,var(--st-live) 17%,var(--surface));color:var(--text);
@@ -126,7 +127,9 @@
 .rel-details[open]>summary .sec-title::before{content:"\25BE  "}
 
 /* ---- Home order: tiles, library grid, runbook; Servers page chrome ------------------------------------- */
-.grid + .runbook,.empty + .runbook{margin-top:1.4rem}
+.grid + .runbook,.empty + .runbook{margin-top:1.15rem}
+/* The edit button floats bottom right; leave just enough room under the last card for it. */
+.wrap{padding-bottom:4.75rem}
 .home-link{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;font-size:14px;font-weight:600;color:var(--text-2);text-decoration:none}
 .home-link:hover{color:var(--accent)}
 .home-link:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
