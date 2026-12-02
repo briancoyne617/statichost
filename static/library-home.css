@@ -124,3 +124,11 @@
 .rel-details>summary::-webkit-details-marker{display:none}
 .rel-details>summary .sec-title::before{content:"\25B8  "}
 .rel-details[open]>summary .sec-title::before{content:"\25BE  "}
+
+/* ---- Home order: tiles, library grid, runbook; Servers page chrome ------------------------------------- */
+.grid + .runbook,.empty + .runbook{margin-top:1.4rem}
+.home-link{display:inline-flex;align-items:center;gap:.45rem;min-height:44px;font-size:14px;font-weight:600;color:var(--text-2);text-decoration:none}
+.home-link:hover{color:var(--accent)}
+.home-link:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
+.page-title{font-size:clamp(26px,5vw,38px);font-weight:700;letter-spacing:-.03em;margin:0 0 1rem}
+.page-links{margin:0 0 1.4rem}

@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+{% include "_library_head.html" %}
+</head>
+<body>
+<div class="wrap">
+  <header class="lib-header">
+    <div class="lib-title">
+      <a class="home-link" href="/"><span aria-hidden="true">&larr;</span> {{ site_title }}</a>
+    </div>
+  </header>
+  <h1 class="page-title">Servers</h1>
+
+  {% if is_shell %}
+  <p class="page-links"><a class="svc" href="shell://dev"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-terminal"/></svg>Phone tests and demos</a></p>
+  {% endif %}
+
+  {% if matrix %}
+  <section class="deploy-matrix" aria-labelledby="matrix-title">
+    <div class="rel-head"><h2 class="sec-title" id="matrix-title">Deployed in more than one place</h2>{% if deploys %}<span class="rel-age">{{ deploys.age_text }}</span>{% endif %}</div>
+    <div class="matrix-card">
+      <table class="matrix">
+        <thead><tr><th></th><th><svg aria-hidden="true"><use href="/static/library-icons.svg#i-phone"/></svg>Phone</th><th><svg aria-hidden="true"><use href="/static/library-icons.svg#i-server"/></svg>VM</th><th><svg aria-hidden="true"><use href="/static/library-icons.svg#i-pc"/></svg>PC</th></tr></thead>
+        <tbody>
+        {% for r in matrix %}
+          <tr><th scope="row">{{ r.name }}</th>
+          {% for c in r.cells %}
+            <td>{% if c %}<span class="mx st-{{ c.state }}" title="{{ c.label }}: {{ c.state }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ c.state }}"/></svg><b>{{ c.text }}</b><small>{{ c.state }}</small></span>{% else %}<span class="mx-none" aria-label="not deployed here">&ndash;</span>{% endif %}</td>
+          {% endfor %}</tr>
+        {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  <section class="machines" aria-labelledby="mach-title">
+    <h2 class="sec-title" id="mach-title">Machines</h2>
+    <div class="mach-grid">
+    {% for m in machines %}
+      <div class="mach {% if m.overall %}st-{{ m.overall }}{% endif %}">
+        <div class="mach-head"><span class="mach-name">{{ m.name }}</span>{% if m.overall %}<span class="st-chip st-{{ m.overall }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ m.overall }}"/></svg>{{ m.overall }}</span>{% endif %}</div>
+        <div class="mach-where">{{ m.where }}</div>
+        <div class="mach-links">
+        {% for sv in m.services %}
+          <span class="svc-wrap">
+          {% if sv.url %}<a class="svc {% if sv.state %}st-{{ sv.state }}{% endif %}" href="{{ sv.url }}">{% if sv.state %}<svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ sv.state }}"/></svg>{% endif %}{{ sv.name }}</a>
+          {% else %}<span class="svc off" title="{{ sv.note or '' }}">{{ sv.name }}{% if sv.note %} · {{ sv.note }}{% endif %}</span>{% endif %}
+          {% if sv.dev_url %}<a class="hammer-btn off" data-dev-url="{{ sv.dev_url }}" title="Dev instance" aria-disabled="true"><svg width="12" height="12" aria-hidden="true"><use href="/static/library-icons.svg#i-hammer"/></svg></a>{% endif %}
+          </span>
+        {% endfor %}
+        </div>
+      </div>
+    {% endfor %}
+    </div>
+  </section>
+
+  {% if deploys %}
+  <details class="releases rel-details">
+    <summary class="rel-head"><h2 class="sec-title" id="rel-title">Release details</h2><span class="rel-age">{{ deploys.age_text }}</span></summary>
+    {% if deploys.stale %}
+    <div class="rel-stale" role="alert">
+      <svg width="18" height="18" aria-hidden="true"><use href="/static/library-icons.svg#i-down"/></svg>
+      <span><strong>Out of date.</strong>
+      {% if deploys.stale_minutes is none %}The snapshot has no readable timestamp.{% else %}The last update was {{ deploys.stale_minutes }} min ago (limit 20).{% endif %}
+      The collector may have stopped, so the states below may not be current.</span>
+    </div>
+    {% endif %}
+    {% for pr in deploys.projects %}
+    <div class="rel-project st-{{ pr.overall }}" id="proj-{{ pr.slug }}">
+      <h3><span>{{ pr.name }}</span><span class="rel-sum">{% for st, n in pr.summary %}<span class="st-chip st-{{ st }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ st }}"/></svg>{{ n }} {{ st }}</span>{% endfor %}</span></h3>
+      <ul class="rel-list">
+        {% for it in pr.rows %}
+        <li class="rel-item st-{{ it.state }}">
+          <div class="rel-lamp" title="{{ it.state|capitalize }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ it.state }}"/></svg><span>{{ it.state }}</span></div>
+          <div class="rel-main">
+            <div class="rel-line">
+              <span class="rel-label">{% if it.url %}<a href="{{ it.url }}">{{ it.label }}</a>{% else %}{{ it.label }}{% endif %}</span>
+              <span class="rel-where">{% set wi = {'phone':'phone','vm':'server','pc':'pc','docker-server':'box','queue':'queue'}.get(it.where) %}{% if wi %}<svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ wi }}"/></svg>{% endif %}{{ it.where }}</span>
+              {% if it.version %}<span class="rel-ver">{{ it.version }}</span>{% endif %}
+            </div>
+            {% if it.detail %}<div class="rel-detail">{{ it.detail }}</div>{% endif %}
+          </div>
+        </li>
+        {% endfor %}
+      </ul>
+    </div>
+    {% endfor %}
+  </details>
+  {% endif %}
+
+  <script>
+    // Every hammer badge starts .off/unclickable (no href) regardless of whether dev_url exists
+    // — a configured dev server can still be down. mode:'no-cors' means we can't read the
+    // response (or even its status), but the promise only resolves if a connection was made at
+    // all; a closed port / dead host rejects (or hangs, hence the manual timeout below), which is
+    // all "is it up" needs. Same-LAN plain HTTP, so no mixed-content issues from this HTTP page.
+    // Runs regardless of whether <details> is open — probing while collapsed means the badges
+    // are already correct the moment someone expands the section.
+    (function(){
+      function probe(url, ms){
+        return new Promise(function(resolve){
+          var ctrl = new AbortController();
+          var timer = setTimeout(function(){ ctrl.abort(); }, ms);
+          fetch(url, {mode:'no-cors', cache:'no-store', signal: ctrl.signal})
+            .then(function(){ clearTimeout(timer); resolve(true); })
+            .catch(function(){ clearTimeout(timer); resolve(false); });
+        });
+      }
+      document.querySelectorAll('.hammer-btn[data-dev-url]').forEach(function(btn){
+        probe(btn.dataset.devUrl, 1800).then(function(up){
+          if(!up) return;
+          btn.classList.remove('off');
+          btn.href = btn.dataset.devUrl;
+          btn.target = '_blank';
+          btn.rel = 'noopener noreferrer';
+          btn.removeAttribute('aria-disabled');
+          btn.title = 'Dev instance';
+        });
+      });
+    })();
+  </script>
+</div>
+
+<script>
+// Release rows: tap a clamped detail line to read all of it.
+document.querySelectorAll('.rel-detail').forEach(function(el){
+  el.addEventListener('click', function(){ el.classList.toggle('open'); });
+});
+</script>
+</body>
+</html>

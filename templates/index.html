@@ -1,366 +1,53 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>{{ site_title }}</title>
-<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
-<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
-<link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16.png">
-<link rel="apple-touch-icon" sizes="180x180" href="/static/favicon-180.png">
-<script src="/static/library-appearance.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
-<style>
-  *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
-  :root{
-    --bg:#F7F5F0; --surface:#fff; --border:#E4DFD4; --text:#17150F; --text-2:#5d574b; --text-3:#9a9384;
-    --accent:#2B2BE6; --accent-2:#FF4D2E; --amber:#B8860B; --green:#1a8f4f;
-    --shadow:0 1px 2px rgba(0,0,0,.04),0 8px 24px rgba(0,0,0,.06);
-  }
-  html[data-theme="dark"]{
-    --bg:#121110; --surface:#1c1a17; --border:#2f2c26; --text:#f2ede2; --text-2:#b8b1a3; --text-3:#857f73;
-    --accent:#7a7aff; --accent-2:#ff6b6b; --amber:#e0c34a; --green:#4fd88a;
-    --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px rgba(0,0,0,.25);
-  }
-  /* ANSI 16-color palette for the deploy sheet's diff view (see ansiToHtml()) — difftastic and
-     `git diff --color=always` both emit plain SGR codes (30-37/90-97 fg, 1=bold, 2=dim), never
-     256-color/truecolor, so a fixed palette per theme is enough. Tuned for contrast against
-     --bg (diff-pre's background), not stock terminal colors. */
-  :root{
-    --ansi-black:#5d574b; --ansi-red:#c4293f; --ansi-green:#1a8f4f; --ansi-yellow:#a6790a;
-    --ansi-blue:#2b5fe6; --ansi-magenta:#a83aa6; --ansi-cyan:#1a8f9e; --ansi-white:#5d574b;
-    --ansi-bright-black:#9a9384; --ansi-bright-red:#FF4D2E; --ansi-bright-green:#06A35A;
-    --ansi-bright-yellow:#b8860b; --ansi-bright-blue:#4d6ef2; --ansi-bright-magenta:#c650c4;
-    --ansi-bright-cyan:#1698ab; --ansi-bright-white:#17150F;
-  }
-  html[data-theme="dark"]{
-    --ansi-black:#857f73; --ansi-red:#ff6b6b; --ansi-green:#4fd88a; --ansi-yellow:#e0c34a;
-    --ansi-blue:#7c9bff; --ansi-magenta:#e08ae0; --ansi-cyan:#5fd0e0; --ansi-white:#d8d2c4;
-    --ansi-bright-black:#b8b1a3; --ansi-bright-red:#ff8a8a; --ansi-bright-green:#6de8a4;
-    --ansi-bright-yellow:#f0d878; --ansi-bright-blue:#9db4ff; --ansi-bright-magenta:#f0a8f0;
-    --ansi-bright-cyan:#7de0f0; --ansi-bright-white:#f2ede2;
-  }
-  body{font-family:"Space Grotesk",-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;
-       background:var(--bg);color:var(--text);line-height:1.5;-webkit-font-smoothing:antialiased}
-  .wrap{max-width:1080px;margin:0 auto;padding:3rem 1.25rem 6rem}
-
-  header{display:flex;align-items:baseline;gap:1rem;margin-bottom:2rem;flex-wrap:wrap}
-  h1{font-size:clamp(26px,4vw,38px);font-weight:700;letter-spacing:-.03em}
-  .count{font-size:13px;color:var(--text-3);font-variant-numeric:tabular-nums}
-  .theme{margin-left:auto;background:none;border:1.5px solid var(--border);color:var(--text-2);
-         width:34px;height:34px;border-radius:999px;cursor:pointer;font-size:14px}
-
-  /* The runbook stays above the library, visible without expanding external services. */
-  .runbook{display:flex;align-items:center;justify-content:space-between;gap:1.5rem;flex-wrap:wrap;
-        margin-bottom:2rem;padding:1.65rem 1.8rem;border:1px solid #29634f;border-left:5px solid #b8f5cb;
-        border-radius:18px;background:#163c32;color:#f4fff7;text-decoration:none;
-        box-shadow:var(--shadow);transition:background .12s}
-  .runbook:hover{background:#1b4b3e}
-  .runbook:focus-visible{outline:3px solid var(--accent);outline-offset:5px}
-  .runbook-copy{flex:1 1 260px;min-width:0}
-  .runbook h2{font-size:clamp(22px,3.5vw,30px);font-weight:700;letter-spacing:-.035em;line-height:1.2}
-  .runbook p{margin-top:.55rem;color:#d0e9da;font-size:14px;line-height:1.6}
-  .runbook-action{display:inline-flex;align-items:center;justify-content:center;gap:.7rem;
-        min-height:46px;padding:.7rem 1.1rem;border-radius:999px;background:#b8f5cb;color:#12382c;
-        font-size:14px;font-weight:700;white-space:nowrap}
-
-  /* Main library — the actual hosted static pages, the whole point of this app, so these read as
-     the primary content: bigger type, bigger padding, more breathing room than the bookmark
-     buttons below. */
-  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:1.15rem}
-  .card{display:block;text-decoration:none;color:inherit;background:var(--surface);
-        border:1.5px solid var(--border);border-radius:16px;padding:1.5rem 1.6rem;
-        box-shadow:var(--shadow);transition:transform .12s,border-color .12s;position:relative;overflow:hidden;
-        min-height:136px}
-  .card::before{content:"";position:absolute;inset:0 auto 0 0;width:3px;background:var(--accent);
-                opacity:0;transition:opacity .12s}
-  .card:hover{transform:translateY(-2px);border-color:var(--accent)}
-  .card:hover::before{opacity:1}
-  .card .t{font-weight:600;font-size:18px;letter-spacing:-.01em;margin-bottom:.45rem;
-           display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .card .n{font-size:14px;color:var(--text-2);margin-bottom:.8rem;
-           display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-  .card .m{font-size:12.5px;color:var(--text-3);font-variant-numeric:tabular-nums;
-           display:flex;gap:.5rem;align-items:center}
-  .card .m .dot{width:3px;height:3px;border-radius:99px;background:var(--text-3)}
-
-  .empty{border:1.5px dashed var(--border);border-radius:14px;padding:2.5rem;text-align:center;color:var(--text-3)}
-
-  /* Bookmark buttons to other services — deliberately a notch down from the library cards above
-     (smaller type, tighter padding, fixed height) since they're a secondary feature bolted onto
-     a page whose real job is the file library. */
-  .ext-section{margin-top:2.75rem;padding-top:1.5rem;border-top:1.5px dashed var(--border)}
-  .ext-summary{cursor:pointer;list-style:none;user-select:none;display:flex;align-items:center;gap:.45rem;
-        font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);margin-bottom:1.2rem}
-  .ext-summary::-webkit-details-marker{display:none}
-  .ext-summary::before{content:"\25B8";font-size:10px;display:inline-block;transition:transform .15s}
-  .ext-section[open]>.ext-summary::before{transform:rotate(90deg)}
-  .ext-summary:hover{color:var(--text-2)}
-  .ext-head{font-size:11px;text-transform:uppercase;letter-spacing:.06em;color:var(--text-3);margin-bottom:.6rem}
-  .ext-head.ext-subhead{margin-top:-.3rem}
-  .ext-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:.6rem;margin-bottom:1.6rem}
-  .ext-card-wrap{position:relative}
-  /* Fixed height + flex centering, regardless of content — a card with a `note` tooltip must be
-     exactly as tall as one without, so every button in the row lines up. */
-  .ext-card{display:flex;flex-direction:column;justify-content:center;height:58px;
-        text-decoration:none;color:inherit;background:var(--surface);
-        border:1.5px solid var(--border);border-radius:12px;padding:0 .85rem;
-        transition:transform .12s,border-color .12s}
-  .ext-card:hover{transform:translateY(-2px);border-color:var(--accent-2)}
-  .ext-card.empty{opacity:.5;cursor:default}
-  .ext-card.empty:hover{transform:none;border-color:var(--border)}
-  .ext-card .name{font-weight:600;font-size:13px;letter-spacing:-.01em;
-        white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ext-card .host{font-size:10.5px;color:var(--text-3);font-family:ui-monospace,monospace;margin-top:.15rem;
-        white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-
-  /* Dev-instance badge, top-right corner of each service card. Starts "off" (crossed out,
-     unclickable — no href at all) on every card, whether or not a dev_url exists; JS live-checks
-     dev_url from the viewer's own browser (see the probe() script below) and only then removes
-     .off and wires up the href — a dev server can be down even when configured, so "assume unavailable
-     until proven otherwise" is the only state that's never a lie. Cards with no dev_url configured
-     just never get upgraded. */
-  .hammer-btn{position:absolute;top:-8px;right:-8px;width:23px;height:23px;border-radius:999px;
-        background:var(--surface);border:1.5px solid var(--border);display:flex;align-items:center;
-        justify-content:center;color:var(--text-3);text-decoration:none;overflow:hidden}
-  .hammer-btn:not(.off):hover{color:var(--accent-2);border-color:var(--accent-2)}
-  .hammer-btn.off{color:var(--text-3);opacity:.6}
-  .hammer-btn.off::after{content:"";position:absolute;inset:0;
-        background:linear-gradient(to top right,transparent calc(50% - 1px),
-        var(--accent-2) calc(50% - 1px),var(--accent-2) calc(50% + 1px),transparent calc(50% + 1px));}
-
-  /* --- Phone tiles + Releases ("deploy board") ---------------------------------------------------
-     Brian is red-green colorblind, so state is never carried by hue alone: every state has a text
-     label AND its own silhouette (see the #i-* symbols), and the only colors are blue (--accent) vs
-     orange (--warn) vs grey. down gets a filled triangle + a thicker left bar. */
-  :root{--warn:#B45309}
-  html[data-theme="dark"]{--warn:#FFB454}
-  .sec-title{font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:.08em;color:var(--text-2)}
-  .phone{margin-bottom:2rem}
-  .phone .sec-title{margin-bottom:.7rem}
-  .phone-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:.7rem}
-  .phone-tile{display:flex;flex-direction:column;justify-content:center;gap:.15rem;min-height:72px;
-        padding:.8rem 1rem;text-decoration:none;color:inherit;background:var(--surface);
-        border:1.5px solid var(--border);border-radius:16px;box-shadow:var(--shadow);
-        transition:transform .12s,border-color .12s}
-  .phone-tile:hover,.phone-tile:active{transform:translateY(-2px);border-color:var(--accent)}
-  .phone-tile:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
-  .pt-name{font-weight:600;font-size:16px;letter-spacing:-.01em}
-  .pt-sub{font-size:12.5px;color:var(--text-3)}
-
-  .releases{margin-top:2.75rem}
-  .rel-head{display:flex;align-items:baseline;justify-content:space-between;gap:.75rem;flex-wrap:wrap;margin-bottom:.8rem}
-  .rel-age{font-size:12.5px;color:var(--text-3);font-variant-numeric:tabular-nums}
-  .rel-stale{display:flex;gap:.6rem;align-items:flex-start;margin-bottom:1rem;padding:.7rem .9rem;
-        border:1.5px solid var(--warn);border-left-width:6px;border-radius:12px;background:var(--surface);
-        font-size:13.5px;line-height:1.45}
-  .rel-stale svg{flex:0 0 auto;margin-top:.15rem;color:var(--warn)}
-  .rel-project{background:var(--surface);border:1.5px solid var(--border);border-radius:16px;
-        box-shadow:var(--shadow);margin-bottom:1rem;overflow:hidden}
-  .rel-project h3{font-size:15px;font-weight:600;letter-spacing:-.01em;padding:.8rem 1rem .6rem}
-  .rel-list{list-style:none}
-  .rel-item{display:grid;grid-template-columns:5.6rem minmax(0,1fr);gap:.6rem;padding:.7rem 1rem;
-        border-top:1px solid var(--border);border-left:4px solid transparent}
-  .rel-item.st-down{border-left-color:var(--warn)}
-  .rel-state{display:flex;align-items:center;gap:.4rem;font-size:12.5px;font-weight:600;line-height:1.3}
-  .rel-state svg{flex:0 0 auto}
-  .st-live .rel-state,.st-queued .rel-state{color:var(--accent)}
-  .st-waiting .rel-state,.st-held .rel-state,.st-down .rel-state{color:var(--warn)}
-  .st-unknown .rel-state{color:var(--text-3)}
-  .rel-line{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .55rem}
-  .rel-label{font-weight:600;font-size:14.5px;overflow-wrap:anywhere}
-  .rel-label a{color:inherit;text-decoration:underline;text-decoration-color:var(--border);text-underline-offset:3px}
-  .rel-label a:hover{text-decoration-color:var(--accent)}
-  .rel-where{font-size:10.5px;text-transform:uppercase;letter-spacing:.05em;color:var(--text-2);
-        border:1px solid var(--border);border-radius:999px;padding:0 .5rem;line-height:1.6}
-  .rel-ver{font-size:12.5px;color:var(--text-2);font-family:ui-monospace,monospace;overflow-wrap:anywhere}
-  .rel-detail{margin-top:.15rem;font-size:12px;color:var(--text-3);line-height:1.45;overflow-wrap:anywhere}
-  @media(max-width:480px){
-    .wrap{padding-top:1.5rem}
-    .rel-item{grid-template-columns:4.9rem minmax(0,1fr);gap:.5rem;padding:.7rem .75rem}
-    .rel-project h3{padding-left:.75rem;padding-right:.75rem}
-  }
-
-  /* Discreet pencil, bottom-right. */
-  .fab{position:fixed;right:20px;bottom:20px;width:44px;height:44px;border-radius:999px;
-       background:var(--surface);border:1.5px solid var(--border);box-shadow:var(--shadow);
-       cursor:pointer;display:flex;align-items:center;justify-content:center;color:var(--text-3);
-       transition:color .12s,border-color .12s,transform .12s;z-index:50}
-  .fab:hover{color:var(--accent);border-color:var(--accent);transform:scale(1.05)}
-  .fab.deploy{right:auto;left:20px}
-  .fab.deploy:hover{color:var(--accent-2);border-color:var(--accent-2)}
-  .fab.deploy:disabled{opacity:.5;cursor:default;transform:none}
-  /* Dirty-tree indicator — a plain amber dot, not text, so the button doesn't grow/shrink
-     between states. Deploying while dirty still works (it opens the commit sheet instead of a
-     plain confirm, see deployNow()); this is just "heads up" before you click. */
-  .fab.deploy.dirty::after{
-    content:"";position:absolute;top:-2px;right:-2px;width:9px;height:9px;border-radius:50%;
-    background:var(--amber);border:1.5px solid var(--surface);
-  }
-  .deploy-toast{position:fixed;left:20px;bottom:72px;max-width:min(420px,calc(100vw - 40px));
-       background:var(--surface);border:1.5px solid var(--border);border-radius:12px;
-       box-shadow:var(--shadow);padding:.7rem 2rem .7rem .9rem;font-size:12.5px;line-height:1.5;
-       display:none;z-index:50;white-space:pre-wrap;font-family:ui-monospace,monospace;
-       max-height:40vh;overflow:auto}
-  .deploy-toast.show{display:block}
-  .deploy-toast.ok{color:var(--text)}
-  .deploy-toast.err{color:var(--accent-2);border-color:var(--accent-2)}
-  .deploy-toast-close{position:absolute;top:.5rem;right:.6rem;background:none;border:none;
-       color:var(--text-3);font-family:inherit;font-size:15px;line-height:1;cursor:pointer;padding:.15rem}
-  .deploy-toast-close:hover{color:var(--text)}
-
-  /* Editor */
-  .sheet{position:fixed;inset:0;background:rgba(0,0,0,.35);display:none;z-index:60;
-         align-items:flex-end;justify-content:center}
-  .sheet.open{display:flex}
-  .panel{background:var(--bg);width:100%;max-width:760px;max-height:86vh;overflow:auto;
-         border-radius:18px 18px 0 0;padding:1.4rem 1.4rem 1.6rem;border:1.5px solid var(--border)}
-  @media(min-width:700px){.sheet{align-items:center}.panel{border-radius:18px}}
-  .panel h2{font-size:17px;margin-bottom:.2rem}
-  .panel .sub{font-size:12.5px;color:var(--text-3);margin-bottom:1rem}
-  .row{display:grid;grid-template-columns:auto 1fr;gap:.6rem;align-items:start;
-       padding:.7rem 0;border-top:1px solid var(--border)}
-  .row input[type=checkbox]{margin-top:.55rem;width:16px;height:16px;accent-color:var(--accent)}
-  .row .fields{min-width:0}
-  .row input[type=text]{width:100%;font-family:inherit;font-size:14px;padding:.45rem .6rem;
-       border:1.5px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text)}
-  .row input[type=text]:focus{outline:none;border-color:var(--accent)}
-  .row .note{margin-top:.35rem;font-size:12.5px}
-  .row .file{font-size:11px;color:var(--text-3);margin-top:.3rem;font-family:ui-monospace,monospace;
-             word-break:break-all}
-  .row.off .fields{opacity:.45}
-  .acts{display:flex;gap:.5rem;margin-top:1.2rem;align-items:center}
-  .btn{font-family:inherit;font-size:13.5px;font-weight:600;padding:.55rem 1.1rem;border-radius:999px;
-       cursor:pointer;border:1.5px solid var(--border);background:var(--surface);color:var(--text)}
-  .btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
-  .saved{font-size:12.5px;color:var(--text-3);margin-left:auto}
-
-  /* Deploy sheet (dirty-tree commit + diff review) — shares .sheet/.panel with the curate
-     editor above rather than a second modal look, since they're the same "review before you
-     act" shape. Widened only while the diff is showing (see toggleDiff()): side-by-side needs
-     real columns, and there's no reason to eat that much of the screen for the file checklist +
-     commit message alone. */
-  .panel.wide{max-width:min(96vw,1500px)}
-  .deploy-files{margin:.8rem 0;border:1.5px solid var(--border);border-radius:10px;
-                padding:.6rem .8rem;max-height:200px;overflow:auto;font-size:12px}
-  .deploy-files .cat-head{display:flex;align-items:center;gap:.5rem;font-size:10.5px;
-                           text-transform:uppercase;letter-spacing:.04em;color:var(--text-3);
-                           margin:.55rem 0 .2rem}
-  .deploy-files .cat-head:first-child{margin-top:0}
-  .cat-head button{border:none;background:none;color:var(--accent);cursor:pointer;
-                    font-size:10px;font-family:inherit;text-transform:none;letter-spacing:0}
-  .deploy-file-row{display:flex;align-items:center;gap:.5rem;padding:.16rem 0}
-  .deploy-file-row input[type=checkbox]{flex:0 0 auto;accent-color:var(--accent)}
-  .deploy-file-status{flex:0 0 auto;min-width:18px;font-family:ui-monospace,monospace;
-                       font-size:11px;font-weight:700;text-align:center;color:var(--text-3)}
-  .deploy-file-status[data-status="M"]{color:var(--amber)}
-  .deploy-file-status[data-status="A"],.deploy-file-status[data-status="??"]{color:var(--green)}
-  .deploy-file-status[data-status="D"]{color:var(--accent-2)}
-  .deploy-file-path{font-family:ui-monospace,monospace;font-size:11.5px;overflow-wrap:anywhere}
-  .diff-toggle{background:none;border:1.5px solid var(--border);border-radius:8px;
-               padding:.3rem .6rem;font-size:11.5px;cursor:pointer;color:var(--text-2);
-               font-family:inherit}
-  .diff-toggle:hover{border-color:var(--text-3);color:var(--text)}
-  .diff-pre{margin-top:.6rem;max-height:55vh;overflow:auto;background:var(--surface);
-            border:1.5px solid var(--border);border-radius:8px;padding:.7rem .8rem;
-            font-size:11px;line-height:1.5;font-family:ui-monospace,monospace;white-space:pre}
-  .deploy-msg-label{display:block;margin-top:.9rem;font-size:11.5px;color:var(--text-2);margin-bottom:.3rem}
-  .text-input{width:100%;font-family:inherit;font-size:14px;padding:.55rem .7rem;
-              border:1.5px solid var(--border);border-radius:9px;background:var(--surface);color:var(--text)}
-  .text-input:focus{outline:none;border-color:var(--accent)}
-</style>
-<link rel="stylesheet" href="/static/library-controls.css">
-<link rel="stylesheet" href="/static/library-home.css">
+{% include "_library_head.html" %}
 </head>
 <body>
 <div class="wrap">
   <header class="lib-header">
     <div class="lib-title">
       <h1>{{ site_title }}</h1>
-      <span class="count">{{ visible_items|length }} page{{ 's' if visible_items|length != 1 }}</span>
     </div>
     <div class="library-controls" aria-label="Library controls">
-      <button type="button" class="icon-btn has-label" data-library-sync aria-label="Sync desktop theme" title="Pull in the newest theme from the desktop"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-palette"/></svg><span class="btn-label">Sync theme</span></button>
-      <button type="button" class="icon-btn" data-library-theme aria-label="Switch to light theme"><svg aria-hidden="true" data-theme-icon><use href="/static/library-icons.svg#i-sun"/></svg></button>
-      {% if is_shell %}
       <details class="library-tools" data-library-tools>
-        <summary aria-label="Phone tools" title="Phone tools"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-hammer"/></svg></summary>
-        <nav aria-label="Phone tools">
-          <span class="menu-title">Phone tools</span>
+        <summary aria-label="Settings" title="Settings"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-cog"/></svg></summary>
+        <nav aria-label="Settings">
+          <span class="menu-title">Settings</span>
+          {% if is_shell %}
+          <a href="shell://browser-settings"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-globe"/></svg>Browser</a>
+          {% endif %}
+          <details class="menu-sub">
+            <summary><svg aria-hidden="true"><use href="/static/library-icons.svg#i-palette"/></svg>Theme</summary>
+            <div class="menu-sub-body">
+              <button type="button" class="menu-btn" data-library-theme aria-label="Switch to light theme"><svg aria-hidden="true" data-theme-icon><use href="/static/library-icons.svg#i-sun"/></svg><span>Switch to <span data-theme-label></span></span></button>
+              <button type="button" class="menu-btn" data-library-sync aria-label="Sync desktop theme" title="Pull in the newest theme from the desktop"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-palette"/></svg><span>Sync theme</span></button>
+              <div class="lib-caption"><span class="swatches" data-library-swatches hidden></span><span data-library-theme-name></span><span data-library-status role="status" aria-live="polite"></span></div>
+            </div>
+          </details>
+          {% if is_shell %}
           <a href="shell://display"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-display"/></svg>Display</a>
           <a href="shell://hotkeys"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-keyboard"/></svg>Hotkeys</a>
-          <a href="shell://glyphs"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-sparkle"/></svg>Glyph alerts</a>
-          <a href="shell://t3-alerts"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-bell"/></svg>T3 alerts</a>
-          <a href="shell://dev"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-terminal"/></svg>Dev</a>
-          <a href="shell://emily"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-shield-lock"/></svg>Emily</a>
+          <a href="shell://alerts"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-bell"/></svg>Alerts</a>
+          {% endif %}
+          <a href="/servers"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-terminal"/></svg>Dev</a>
         </nav>
       </details>
-      {% endif %}
     </div>
-    <div class="lib-caption"><span class="swatches" data-library-swatches hidden></span><span data-library-theme-name></span><span data-library-status role="status" aria-live="polite"></span></div>
   </header>
 
-
-  {% if is_shell %}
-  <section class="phone" aria-labelledby="phone-title">
-    <h2 class="sec-title" id="phone-title">Phone</h2>
+  <section class="phone" aria-label="Shortcuts">
     <div class="phone-grid">
-      <a class="phone-tile" href="shell://t3code" style="--tile:var(--st-live)"><span class="pt-ico"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-terminal"/></svg></span><span class="pt-text"><span class="pt-name">T3 Code</span><span class="pt-sub">Agent chat</span></span></a>
+      {% if is_shell %}
       <a class="phone-tile" href="shell://messages" style="--tile:var(--st-warn)"><span class="pt-ico"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-chat"/></svg></span><span class="pt-text"><span class="pt-name">Messages</span><span class="pt-sub">Texts</span></span></a>
       <a class="phone-tile" href="shell://browser" style="--tile:var(--accent-2)"><span class="pt-ico"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-globe"/></svg></span><span class="pt-text"><span class="pt-name">Browser</span><span class="pt-sub">Web pages</span></span></a>
+      {% endif %}
+      <a class="phone-tile" href="http://192.168.0.222:8080" style="--tile:var(--st-queued)"><span class="pt-ico"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-box"/></svg></span><span class="pt-text"><span class="pt-name">Stacks</span><span class="pt-sub">Containers</span></span></a>
+      {% if is_shell %}
+      <a class="phone-tile" href="shell://t3code" style="--tile:var(--st-live)"><span class="pt-ico"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-terminal"/></svg></span><span class="pt-text"><span class="pt-name">T3 Code</span><span class="pt-sub">Agent chat</span></span></a>
+      {% endif %}
     </div>
   </section>
-  {% endif %}
-
-  {% if matrix %}
-  <section class="deploy-matrix" aria-labelledby="matrix-title">
-    <div class="rel-head"><h2 class="sec-title" id="matrix-title">Deployed in more than one place</h2>{% if deploys %}<span class="rel-age">{{ deploys.age_text }}</span>{% endif %}</div>
-    <div class="matrix-card">
-      <table class="matrix">
-        <thead><tr><th></th><th><svg aria-hidden="true"><use href="/static/library-icons.svg#i-phone"/></svg>Phone</th><th><svg aria-hidden="true"><use href="/static/library-icons.svg#i-server"/></svg>VM</th><th><svg aria-hidden="true"><use href="/static/library-icons.svg#i-pc"/></svg>PC</th></tr></thead>
-        <tbody>
-        {% for r in matrix %}
-          <tr><th scope="row">{{ r.name }}</th>
-          {% for c in r.cells %}
-            <td>{% if c %}<span class="mx st-{{ c.state }}" title="{{ c.label }}: {{ c.state }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ c.state }}"/></svg><b>{{ c.text }}</b><small>{{ c.state }}</small></span>{% else %}<span class="mx-none" aria-label="not deployed here">&ndash;</span>{% endif %}</td>
-          {% endfor %}</tr>
-        {% endfor %}
-        </tbody>
-      </table>
-    </div>
-  </section>
-  {% endif %}
-
-  <section class="machines" aria-labelledby="mach-title">
-    <h2 class="sec-title" id="mach-title">Machines</h2>
-    <div class="mach-grid">
-    {% for m in machines %}
-      <div class="mach {% if m.overall %}st-{{ m.overall }}{% endif %}">
-        <div class="mach-head"><span class="mach-name">{{ m.name }}</span>{% if m.overall %}<span class="st-chip st-{{ m.overall }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ m.overall }}"/></svg>{{ m.overall }}</span>{% endif %}</div>
-        <div class="mach-where">{{ m.where }}</div>
-        <div class="mach-links">
-        {% for sv in m.services %}
-          <span class="svc-wrap">
-          {% if sv.url %}<a class="svc {% if sv.state %}st-{{ sv.state }}{% endif %}" href="{{ sv.url }}">{% if sv.state %}<svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ sv.state }}"/></svg>{% endif %}{{ sv.name }}</a>
-          {% else %}<span class="svc off" title="{{ sv.note or '' }}">{{ sv.name }}{% if sv.note %} · {{ sv.note }}{% endif %}</span>{% endif %}
-          {% if sv.dev_url %}<a class="hammer-btn off" data-dev-url="{{ sv.dev_url }}" title="Dev instance" aria-disabled="true"><svg width="12" height="12" aria-hidden="true"><use href="/static/library-icons.svg#i-hammer"/></svg></a>{% endif %}
-          </span>
-        {% endfor %}
-        </div>
-      </div>
-    {% endfor %}
-    </div>
-  </section>
-
-  <a class="runbook" href="{{ runbook_url }}" aria-labelledby="runbook-title" aria-describedby="runbook-description">
-    <div class="runbook-copy">
-      <h2 id="runbook-title" class="runbook-title"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-book"/></svg>Home Assistant runbook</h2>
-      <p id="runbook-description">Troubleshooting, configuration &amp; recovery for the home setup.</p>
-    </div>
-    <span class="runbook-action">Open runbook <span aria-hidden="true">&rarr;</span></span>
-  </a>
 
   {% if visible_items %}
   <div class="grid">
@@ -394,80 +81,16 @@
   </div>
   {% endif %}
 
-  {% if deploys %}
-  <details class="releases rel-details">
-    <summary class="rel-head"><h2 class="sec-title" id="rel-title">Release details</h2><span class="rel-age">{{ deploys.age_text }}</span></summary>
-    {% if deploys.stale %}
-    <div class="rel-stale" role="alert">
-      <svg width="18" height="18" aria-hidden="true"><use href="/static/library-icons.svg#i-down"/></svg>
-      <span><strong>Out of date.</strong>
-      {% if deploys.stale_minutes is none %}The snapshot has no readable timestamp.{% else %}The last update was {{ deploys.stale_minutes }} min ago (limit 20).{% endif %}
-      The collector may have stopped, so the states below may not be current.</span>
+  <a class="runbook" href="{{ runbook_url }}" aria-labelledby="runbook-title" aria-describedby="runbook-description">
+    <div class="runbook-copy">
+      <h2 id="runbook-title" class="runbook-title"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-book"/></svg>Home Assistant runbook</h2>
+      <p id="runbook-description">Troubleshooting, configuration &amp; recovery for the home setup.</p>
     </div>
-    {% endif %}
-    {% for pr in deploys.projects %}
-    <div class="rel-project st-{{ pr.overall }}" id="proj-{{ pr.slug }}">
-      <h3><span>{{ pr.name }}</span><span class="rel-sum">{% for st, n in pr.summary %}<span class="st-chip st-{{ st }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ st }}"/></svg>{{ n }} {{ st }}</span>{% endfor %}</span></h3>
-      <ul class="rel-list">
-        {% for it in pr.rows %}
-        <li class="rel-item st-{{ it.state }}">
-          <div class="rel-lamp" title="{{ it.state|capitalize }}"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ it.state }}"/></svg><span>{{ it.state }}</span></div>
-          <div class="rel-main">
-            <div class="rel-line">
-              <span class="rel-label">{% if it.url %}<a href="{{ it.url }}">{{ it.label }}</a>{% else %}{{ it.label }}{% endif %}</span>
-              <span class="rel-where">{% set wi = {'phone':'phone','vm':'server','pc':'pc','docker-server':'box','queue':'queue'}.get(it.where) %}{% if wi %}<svg aria-hidden="true"><use href="/static/library-icons.svg#i-{{ wi }}"/></svg>{% endif %}{{ it.where }}</span>
-              {% if it.version %}<span class="rel-ver">{{ it.version }}</span>{% endif %}
-            </div>
-            {% if it.detail %}<div class="rel-detail">{{ it.detail }}</div>{% endif %}
-          </div>
-        </li>
-        {% endfor %}
-      </ul>
-    </div>
-    {% endfor %}
-  </details>
-  {% endif %}
-
-  {% if external_links %}
-  <script>
-    // Every hammer badge starts .off/unclickable (no href) regardless of whether dev_url exists
-    // — a configured dev server can still be down. mode:'no-cors' means we can't read the
-    // response (or even its status), but the promise only resolves if a connection was made at
-    // all; a closed port / dead host rejects (or hangs, hence the manual timeout below), which is
-    // all "is it up" needs. Same-LAN plain HTTP, so no mixed-content issues from this HTTP page.
-    // Runs regardless of whether <details> is open — probing while collapsed means the badges
-    // are already correct the moment someone expands the section.
-    (function(){
-      function probe(url, ms){
-        return new Promise(function(resolve){
-          var ctrl = new AbortController();
-          var timer = setTimeout(function(){ ctrl.abort(); }, ms);
-          fetch(url, {mode:'no-cors', cache:'no-store', signal: ctrl.signal})
-            .then(function(){ clearTimeout(timer); resolve(true); })
-            .catch(function(){ clearTimeout(timer); resolve(false); });
-        });
-      }
-      document.querySelectorAll('.hammer-btn[data-dev-url]').forEach(function(btn){
-        probe(btn.dataset.devUrl, 1800).then(function(up){
-          if(!up) return;
-          btn.classList.remove('off');
-          btn.href = btn.dataset.devUrl;
-          btn.target = '_blank';
-          btn.rel = 'noopener noreferrer';
-          btn.removeAttribute('aria-disabled');
-          btn.title = 'Dev instance';
-        });
-      });
-    })();
-  </script>
-  {% endif %}
+    <span class="runbook-action">Open runbook <span aria-hidden="true">&rarr;</span></span>
+  </a>
 </div>
 
 <script>
-// Release rows: tap a clamped detail line to read all of it.
-document.querySelectorAll('.rel-detail').forEach(function(el){
-  el.addEventListener('click', function(){ el.classList.toggle('open'); });
-});
 // The media-pipeline card shows the exporter's live counts (same file the pipeline page reads).
 (function(){
   var card=document.getElementById('media-card'); if(!card) return;

@@ -396,27 +396,42 @@ def _load_deploys() -> dict | None:
         return None
 
 
+def _is_shell(request: Request) -> bool:
+    # Shell (the Android launcher) adds `ShellPhone/<version>` to its home view's user agent
+    return "ShellPhone" in request.headers.get("user-agent", "")
+
+
 @app.get("/")
 async def index(request: Request, edit: int = 0):
     items = _discover()
     local = _is_local(request)
-    deploys = _load_deploys()
-    machines, matrix = _machines_and_matrix(deploys)
     return templates.TemplateResponse("index.html", {
         "request": request,
         "site_title": SITE_TITLE,
+        "page_title": SITE_TITLE,
         "runbook_url": RUNBOOK_URL,
         "items": items if not edit else items,          # editor shows hidden ones too
         "visible_items": [i for i in items if i["visible"]],
         "edit": bool(edit),
         "show_deploy": local,
         "git_dirty": _git_dirty() if local else False,
-        "external_links": EXTERNAL_LINKS,
+        "is_shell": _is_shell(request),
+    })
+
+
+@app.get("/servers")
+async def servers(request: Request):
+    """Where things are deployed: the matrix of multi-place deployments, machine cards and release details."""
+    deploys = _load_deploys()
+    machines, matrix = _machines_and_matrix(deploys)
+    return templates.TemplateResponse("servers.html", {
+        "request": request,
+        "site_title": SITE_TITLE,
+        "page_title": f"Servers · {SITE_TITLE}",
         "deploys": deploys,
         "machines": machines,
         "matrix": matrix,
-        # Shell (the Android launcher) adds `ShellPhone/<version>` to its home view's user agent
-        "is_shell": "ShellPhone" in request.headers.get("user-agent", ""),
+        "is_shell": _is_shell(request),
     })
 
 
