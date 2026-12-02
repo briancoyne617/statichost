@@ -201,6 +201,60 @@ input,select{background:var(--surface);color:var(--text);border:1.5px solid var(
 <link rel="stylesheet" href="/static/library-controls.css">
 </head>
 <body>
+<svg xmlns="http://www.w3.org/2000/svg" width="0" height="0" style="position:absolute">
+  <!--
+    Shared icon sprite for the Library pages: use href="#i-name" inside an svg.
+    Status icons (i-live to i-unknown) are filled silhouettes: a status is always shape plus label, never
+    color alone (the owner is red-green colorblind). Their inner marks use the page's surface color
+    variable, so they cut out of the colored shape on any theme. The rest are 24px line icons that
+    follow currentColor. Keep double hyphens out of this comment: they make the file invalid XML.
+  -->
+
+  <!-- status silhouettes (16px grid) -->
+  <symbol id="i-live" viewBox="0 0 16 16"><circle cx="8" cy="8" r="7.2" fill="currentColor"/><path d="M4.7 8.2l2.3 2.3 4.4-4.8" fill="none" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" style="stroke:var(--surface)"/></symbol>
+  <symbol id="i-queued" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="5" cy="8" r="1.1" fill="currentColor"/><circle cx="8" cy="8" r="1.1" fill="currentColor"/><circle cx="11" cy="8" r="1.1" fill="currentColor"/></symbol>
+  <symbol id="i-waiting" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M8 4.4V8l2.5 1.6" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-held" viewBox="0 0 16 16"><rect x="1.6" y="1.6" width="12.8" height="12.8" rx="3" fill="currentColor"/><rect x="5.2" y="4.8" width="1.9" height="6.4" rx=".4" style="fill:var(--surface)"/><rect x="8.9" y="4.8" width="1.9" height="6.4" rx=".4" style="fill:var(--surface)"/></symbol>
+  <symbol id="i-down" viewBox="0 0 16 16"><path d="M8 1.2L15.2 14H.8z" fill="currentColor" stroke="currentColor" stroke-width="1.2" stroke-linejoin="round"/><path d="M8 5.8v4" stroke-width="1.8" stroke-linecap="round" style="stroke:var(--surface)"/><circle cx="8" cy="11.9" r=".95" style="fill:var(--surface)"/></symbol>
+  <symbol id="i-unknown" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-dasharray="2.4 2"/><path d="M6.3 6.3a1.8 1.8 0 1 1 2.6 1.6c-.6.35-.9.7-.9 1.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><circle cx="8" cy="11.5" r=".9" fill="currentColor"/></symbol>
+
+  <!-- controls -->
+  <symbol id="i-sun" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></g></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></g></symbol>
+  <symbol id="i-palette" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22a10 10 0 1 1 10-10c0 3-2 4-4 4h-2a2 2 0 0 0-1.5 3.3A2 2 0 0 1 12 22z"/></g><g fill="currentColor"><circle cx="7.5" cy="11" r="1.3"/><circle cx="10.5" cy="6.8" r="1.3"/><circle cx="15.8" cy="7.6" r="1.3"/></g></symbol>
+  <symbol id="i-cog" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z"/><circle cx="12" cy="12" r="3"/></g></symbol>
+  <symbol id="i-hammer" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m15 12-8.373 8.373a1 1 0 1 1-3-3L12 9"/><path d="m18 15 4-4"/><path d="m21.5 11.5-1.914-1.914A2 2 0 0 1 19 8.172V7l-2.26-2.26a6 6 0 0 0-4.202-1.756L9 2.96l.92.82A6.18 6.18 0 0 1 12 8.4V10l2 2h1.172a2 2 0 0 1 1.414.586L18.5 14.5"/></g></symbol>
+  <symbol id="i-refresh" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 0 1 15-6.7L21 8M21 3v5h-5M21 12a9 9 0 0 1-15 6.7L3 16M3 21v-5h5"/></g></symbol>
+
+  <!-- phone tools (hammer menu) and tiles -->
+  <symbol id="i-display" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/><circle cx="12" cy="10" r="2.5"/></g></symbol>
+  <symbol id="i-keyboard" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 10h.01M10 10h.01M14 10h.01M18 10h.01M8 14h8"/></g></symbol>
+  <symbol id="i-sparkle" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9z"/><path d="M19 15l.7 1.8 1.8.7-1.8.7L19 20l-.7-1.8-1.8-.7 1.8-.7z"/></g></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.94 1.94 0 0 0 3.4 0"/></g></symbol>
+  <symbol id="i-terminal" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 17l6-6-6-6M12 19h8"/></g></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></g></symbol>
+  <symbol id="i-globe" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M2 12h20"/><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/></g></symbol>
+
+  <!-- places (where a release lives) -->
+  <symbol id="i-phone" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="6" y="2" width="12" height="20" rx="2"/><path d="M12 18h.01"/></g></symbol>
+  <symbol id="i-server" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="3" width="20" height="8" rx="2"/><rect x="2" y="13" width="20" height="8" rx="2"/><path d="M6 7h.01M6 17h.01"/></g></symbol>
+  <symbol id="i-pc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20M12 16v4"/></g></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9.5"/><path d="M10 8.5v7l6-3.5z" fill="currentColor"/></g></symbol>
+  <symbol id="i-box" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3.3 7.5 12 12.5l8.7-5M12 22V12.5"/></g></symbol>
+  <symbol id="i-queue" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></g></symbol>
+
+  <!-- media pipeline -->
+  <symbol id="i-download" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></g></symbol>
+  <symbol id="i-shield-lock" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9a2 2 0 0 1 4 0v2"/></g></symbol>
+  <symbol id="i-shield-open" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/><rect x="9" y="11" width="6" height="5" rx="1"/><path d="M10 11V9a2 2 0 0 1 3.8-.9"/></g></symbol>
+  <symbol id="i-tray" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.5 5.1 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.5-6.9A2 2 0 0 0 16.8 4H7.2a2 2 0 0 0-1.7 1.1z"/></g></symbol>
+  <symbol id="i-magnifier" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/></g></symbol>
+  <symbol id="i-shelf" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 3v18M21 3v18M3 9h18M3 16h18M7 9V5M11 9V6M15 16v-4M18 16v-5"/></g></symbol>
+  <symbol id="i-book" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20"/></g></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.2"/><path d="M7 2v20M17 2v20M2 12h20M2 7h5M2 17h5M17 17h5M17 7h5"/></g></symbol>
+  <symbol id="i-doc" viewBox="0 0 24 24"><g fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M16 13H8M16 17H8M10 9H8"/></g></symbol>
+</svg>
+
 <div class="wrap">
 <header class="lib-header">
   <div class="lib-title">
@@ -209,17 +263,17 @@ input,select{background:var(--surface);color:var(--text);border:1.5px solid var(
   </div>
   <div class="library-controls" aria-label="Library controls">
     <button type="button" class="icon-btn has-label" data-help aria-label="Help: what the pills mean, costs, subtitles" title="Help — pills, subtitles pipeline, transcription costs"><span style="font-weight:800;font-size:15px">?</span><span class="btn-label">Help</span></button>
-    <button type="button" class="icon-btn has-label" data-library-sync aria-label="Sync desktop theme" title="Pull in the newest theme from the desktop"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-palette"/></svg><span class="btn-label">Sync theme</span></button>
-    <button type="button" class="icon-btn" data-library-theme aria-label="Switch to light theme"><svg aria-hidden="true" data-theme-icon><use href="/static/library-icons.svg#i-sun"/></svg></button>
+    <button type="button" class="icon-btn has-label" data-library-sync aria-label="Sync desktop theme" title="Pull in the newest theme from the desktop"><svg aria-hidden="true"><use href="#i-palette"/></svg><span class="btn-label">Sync theme</span></button>
+    <button type="button" class="icon-btn" data-library-theme aria-label="Switch to light theme"><svg aria-hidden="true" data-theme-icon><use href="#i-sun"/></svg></button>
     <details class="library-tools" data-library-tools hidden>
-      <summary aria-label="Phone tools" title="Phone tools"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-hammer"/></svg></summary>
+      <summary aria-label="Phone tools" title="Phone tools"><svg aria-hidden="true"><use href="#i-hammer"/></svg></summary>
       <nav aria-label="Phone tools">
         <span class="menu-title">Phone tools</span>
-        <a href="shell://display"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-display"/></svg>Display</a>
-        <a href="shell://hotkeys"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-keyboard"/></svg>Hotkeys</a>
-        <a href="shell://glyphs"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-sparkle"/></svg>Glyph alerts</a>
-        <a href="shell://t3-alerts"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-bell"/></svg>T3 alerts</a>
-        <a href="shell://dev"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-terminal"/></svg>Dev</a>
+        <a href="shell://display"><svg aria-hidden="true"><use href="#i-display"/></svg>Display</a>
+        <a href="shell://hotkeys"><svg aria-hidden="true"><use href="#i-keyboard"/></svg>Hotkeys</a>
+        <a href="shell://glyphs"><svg aria-hidden="true"><use href="#i-sparkle"/></svg>Glyph alerts</a>
+        <a href="shell://t3-alerts"><svg aria-hidden="true"><use href="#i-bell"/></svg>T3 alerts</a>
+        <a href="shell://dev"><svg aria-hidden="true"><use href="#i-terminal"/></svg>Dev</a>
       </nav>
     </details>
   </div>
@@ -229,20 +283,20 @@ input,select{background:var(--surface);color:var(--text);border:1.5px solid var(
 <div id="banners"></div>
 
 <button type="button" class="statusline" id="statusline" data-stage="server" aria-haspopup="dialog">
-  <span class="sl-lamp" id="sl-lamp"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-live"/></svg></span>
+  <span class="sl-lamp" id="sl-lamp"><svg aria-hidden="true"><use href="#i-live"/></svg></span>
   <span class="sl-text" id="sl-text">checking the server…</span>
   <span class="sl-more">server status &#9656;</span>
 </button>
 
 <button type="button" class="statusline wishlist" id="wishlist-card" data-stage="wish" aria-haspopup="dialog">
-  <span class="sl-lamp" style="color:var(--accent)"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-sparkle"/></svg></span>
+  <span class="sl-lamp" style="color:var(--accent)"><svg aria-hidden="true"><use href="#i-sparkle"/></svg></span>
   <span class="sl-text" id="wl-note">To-download list: type rough titles — the pipeline finds, fetches and shelves them.</span>
   <span class="sl-more">to-download &#9656;</span>
 </button>
 
 <section class="flow" id="flow" aria-label="Media pipeline flow">
   <button type="button" class="st s-dl" id="st-dl" data-stage="dl" aria-haspopup="dialog">
-    <span class="glyph"><svg aria-hidden="true"><use id="dl-glyph" href="/static/library-icons.svg#i-shield-lock"/></svg></span>
+    <span class="glyph"><svg aria-hidden="true"><use id="dl-glyph" href="#i-shield-lock"/></svg></span>
     <span class="dl-main">
       <span class="st-name">Downloads</span>
       <span class="dl-rate" id="dl-rate">&ndash;</span>
@@ -254,7 +308,7 @@ input,select{background:var(--surface);color:var(--text);border:1.5px solid var(
   <div class="wire v w1" id="w1"><svg aria-hidden="true"></svg><span class="wire-label" id="w1-label"></span></div>
 
   <button type="button" class="st s-gate" id="st-gate" data-stage="gate" aria-haspopup="dialog">
-    <span class="glyph"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-shield-lock"/></svg></span>
+    <span class="glyph"><svg aria-hidden="true"><use href="#i-shield-lock"/></svg></span>
     <span class="st-name">Gatekeeper</span>
     <span class="gate-nums"><span class="st-live" id="gate-ok"></span><span class="st-held" id="gate-held"></span></span>
     <span class="gate-sub">last 24 h</span>
@@ -298,12 +352,65 @@ input,select{background:var(--surface);color:var(--text);border:1.5px solid var(
 <div class="toast" id="toast" role="status"></div>
 </div>
 
+<dialog id="help-dialog" style="max-width:860px;width:92vw;max-height:85vh;overflow:auto;padding:1.4rem 1.5rem;border:none;border-radius:20px;background:var(--surface);color:var(--text);box-shadow:var(--shadow)">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:1rem">
+    <h2 style="font-size:20px;letter-spacing:-.02em">How to read this page</h2>
+    <button class="act" data-close style="flex:none">Close</button>
+  </div>
+  <h3 style="margin-top:1.1rem">The pills</h3>
+  <p class="small dim" style="margin-top:.3rem">Every pill has a tooltip on hover. The full dictionary:</p>
+  <table style="margin-top:.5rem"><tr><th>Pill</th><th>What it means</th></tr>
+    <tr><td>scanned</td><td class="small dim">ClamAV scanned this entry — no malware found. It may promote once the other gates pass.</td></tr>
+    <tr><td>scan pending</td><td class="small dim">Waiting for the ClamAV stage. Promotion is paused (fail closed).</td></tr>
+    <tr><td>MALWARE</td><td class="small dim">Signature match — moved to quarantine whole. Never deleted.</td></tr>
+    <tr><td>scan error</td><td class="small dim">The scanner itself failed. Nothing promotes until it works again.</td></tr>
+    <tr><td>promoted</td><td class="small dim">Entry moved into the library — auto (clean + confident name + trust) or your manual click.</td></tr>
+    <tr><td>auto in Xm</td><td class="small dim">Soak timer. At zero it promotes if still clean, confidently named, and trusted.</td></tr>
+    <tr><td>held by trust gate / held: …</td><td class="small dim">Why auto-promote is skipping this entry. Manual Promote always overrides.</td></tr>
+    <tr><td>moved</td><td class="small dim">Gatekeeper passed the download: complete zone → intake.</td></tr>
+    <tr><td>quarantine</td><td class="small dim">Gatekeeper or scanner held it — needs your decision, never auto-deleted.</td></tr>
+  </table>
+  <p class="small dim" style="margin-top:.5rem">The orange wires between stages animate only when something actually moved in the <strong>last 5 minutes</strong>; the “in 24 h” counts stay as context. The download wire also animates on live transfer speed.</p>
+
+  <h3 style="margin-top:1.3rem">Adding to the pipeline</h3>
+  <p class="small dim" style="margin-top:.4rem"><strong>Torrents:</strong> the easy way is the <strong>To-download list</strong> (the strip above the pipeline): type rough titles, hit save, and the pipeline hunts each one down — searches torrents-csv, picks the best seeded magnet (1080p-leaning), queues it in qBittorrent through the VPN. Alternatively drop <span class="mono">.torrent</span>/<span class="mono">.magnet</span> files into <span class="mono">/srv/media/torrents/watch</span>, or add magnets by hand in the qBittorrent WebUI at <span class="mono">192.168.0.222:8085</span> from your LAN. Completed downloads land in the wild zone; the gatekeeper takes over from there.</p>
+  <p class="small dim" style="margin-top:.4rem"><strong>Direct files</strong> (archive.org, ripped discs, anything non-torrent): <span class="mono">scp file bc@192.168.0.222:/srv/media/intake/</span> named <span class="mono">Title (Year).ext</span>. ClamAV scans it, ffprobe reads the real quality, and auto-promote shelves a confident name — or one click on the Intake card decides it yourself. Whatever you add travels the same gates: wild zone → gatekeeper → intake → ClamAV → library.</p>
+  <p class="small dim" style="margin-top:.4rem"><strong>Subtitles:</strong> automatic for everything in the library — “Find subs now” on the Library card forces a fetch round.</p>
+
+  <h3 style="margin-top:1.3rem">Subtitles pipeline</h3>
+  <p class="small dim" style="margin-top:.3rem">Every library video without subtitles gets a staged symlink; the fetcher (opensubtitles.com with your API key + napiprojekt keyless) downloads candidates into <span class="mono">intake-subs/staging</span>. Each candidate is ClamAV-scanned and structure-checked (real SRT cues, monotonic timestamps, sane size, no binary junk) before it attaches as <span class="mono">Movie.&lt;lang&gt;.srt</span> next to the video. Failures go to <span class="mono">intake-subs/quarantine</span> — never deleted. Videos that come up empty are queued for local transcription: the workstation agent (scripts/transcriber-agent.py) extracts 16 kHz audio, runs faster-whisper locally (CPU int8 or GPU float16), and drops the .srt into the same vet path. Nothing skips quarantine.</p>
+
+  <h3 style="margin-top:1.3rem">What local transcription costs</h3>
+  <p class="small dim" style="margin-top:.3rem">Unit: <strong>1MV = one month of eating vegan ≈ 87–90 kg CO₂e</strong> (diet greenhouse gases, Scarborough et al. 2014 — vegan ≈ 2.9 kg CO₂e/day). All figures are rough order-of-magnitude estimates; local electricity prices assumed at $0.15–0.30/kWh, US-average grid at ≈ 0.37 kg CO₂e/kWh.</p>
+  <table style="margin-top:.5rem"><tr><th>Job</th><th>Energy</th><th>Carbon</th><th>$</th></tr>
+    <tr><td class="small">Transcribe a 2 h movie — CPU (4-core laptop)</td><td class="small dim">0.1–0.2 kWh (~1–2 h compute)</td><td class="small dim">≈ 0.0005–0.001 MV</td><td class="small dim">$0.02–0.06</td></tr>
+    <tr><td class="small">Transcribe a 2 h movie — GPU (RTX-class)</td><td class="small dim">0.04–0.07 kWh (~6–12 min)</td><td class="small dim">≈ 0.0002–0.0003 MV</td><td class="small dim">≈ $0.01</td></tr>
+    <tr><td class="small">Same via cloud whisper API</td><td class="small dim">datacenter-side, similar order</td><td class="small dim">same order</td><td class="small dim">$0.72 — ~40× local</td></tr>
+    <tr><td class="small">Heavy month: 40 movies + 100 h podcasts</td><td class="small dim">2–3 kWh</td><td class="small dim">≈ 0.01 MV</td><td class="small dim">$0.30–0.90</td></tr>
+  </table>
+  <h4 style="margin-top:1rem">Ratios for perspective (1MV = 90 kg CO₂e)</h4>
+  <table style="margin-top:.4rem"><tr><th>Activity</th><th>In MV units</th></tr>
+    <tr><td class="small">Vegan diet month (definition)</td><td class="small dim">1 MV</td></tr>
+    <tr><td class="small">Vegetarian / medium-meat / heavy-meat diet month</td><td class="small dim">≈ 1.3 / 1.9 / 2.4 MV</td></tr>
+    <tr><td class="small">Strictly “local only” version of the same diet</td><td class="small dim">≈ 0.85–0.9 of it — food transport is only ~10% of food emissions</td></tr>
+    <tr><td class="small">Return transatlantic flight, economy</td><td class="small dim">≈ 11 MV (≈ 20+ counting radiative forcing)</td></tr>
+    <tr><td class="small">Driving an average US car</td><td class="small dim">1 MV ≈ 225 miles ≈ one week of average US driving</td></tr>
+    <tr><td class="small">Driving the same distance, EV on US grid</td><td class="small dim">1 MV ≈ 600–750 miles</td></tr>
+    <tr><td class="small">Cycling (extra food energy)</td><td class="small dim">1 MV ≈ 3,600 km cycled — driving those km ≈ 25 MV, so ~10× less per km</td></tr>
+    <tr><td class="small">1 hour of HD streaming</td><td class="small dim">≈ 0.0006–0.001 MV (grid-dependent)</td></tr>
+  </table>
+  <p class="small dim" style="margin-top:.5rem">So: transcribing your whole library costs roughly <strong>a minute of one transatlantic flight</strong> in carbon, and less than a coffee in electricity. The carbon you spent getting the movie is the download; the transcript is a rounding error.</p>
+
+  <h3 style="margin-top:1.3rem">Auto ad removal — feasibility</h3>
+  <p class="small dim" style="margin-top:.3rem">Yes, and it reuses this pipeline: whisper transcript → local LLM (gemma) marks ad spans with timestamps → ffmpeg cuts (stream-copy segments, re-encode only at cut edges). Strong on podcast ads (formulaic language), decent on broadcast TV bumps, unnecessary for movie torrents. Cost per podcast episode ≈ transcript (0.0001–0.0003 MV) + one LLM pass (~+0.0001 MV) ≈ a cent. Not built yet — podcast-first when you want it.</p>
+</dialog>
+
 <script>
 "use strict";
 const SHELVES = ["movies","tv","music","podcasts","audiobooks","books","photos","files"];
 const STATE_URL = "/raw/_pipeline/state.json";
 const STORAGE_URL = "/api/storage/pipeline.html";
-const ICON = "/static/library-icons.svg#i-";
+const ICON = "#i-";
 const DEMO = new URLSearchParams(location.search).has("demo");
 
 const fmtBytes = b => b < 1024 ? b+" B" : b < 1048576 ? (b/1024).toFixed(1)+" KB"
@@ -855,57 +962,6 @@ layoutWires();
 refresh();
 setInterval(refresh, 10000);
 </script>
-<dialog id="help-dialog" style="max-width:860px;width:92vw;max-height:85vh;overflow:auto;padding:1.4rem 1.5rem;border:none;border-radius:20px;background:var(--surface);color:var(--text);box-shadow:var(--shadow)">
-  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:1rem">
-    <h2 style="font-size:20px;letter-spacing:-.02em">How to read this page</h2>
-    <button class="act" data-close style="flex:none">Close</button>
-  </div>
-  <h3 style="margin-top:1.1rem">The pills</h3>
-  <p class="small dim" style="margin-top:.3rem">Every pill has a tooltip on hover. The full dictionary:</p>
-  <table style="margin-top:.5rem"><tr><th>Pill</th><th>What it means</th></tr>
-    <tr><td>scanned</td><td class="small dim">ClamAV scanned this entry — no malware found. It may promote once the other gates pass.</td></tr>
-    <tr><td>scan pending</td><td class="small dim">Waiting for the ClamAV stage. Promotion is paused (fail closed).</td></tr>
-    <tr><td>MALWARE</td><td class="small dim">Signature match — moved to quarantine whole. Never deleted.</td></tr>
-    <tr><td>scan error</td><td class="small dim">The scanner itself failed. Nothing promotes until it works again.</td></tr>
-    <tr><td>promoted</td><td class="small dim">Entry moved into the library — auto (clean + confident name + trust) or your manual click.</td></tr>
-    <tr><td>auto in Xm</td><td class="small dim">Soak timer. At zero it promotes if still clean, confidently named, and trusted.</td></tr>
-    <tr><td>held by trust gate / held: …</td><td class="small dim">Why auto-promote is skipping this entry. Manual Promote always overrides.</td></tr>
-    <tr><td>moved</td><td class="small dim">Gatekeeper passed the download: complete zone → intake.</td></tr>
-    <tr><td>quarantine</td><td class="small dim">Gatekeeper or scanner held it — needs your decision, never auto-deleted.</td></tr>
-  </table>
-  <p class="small dim" style="margin-top:.5rem">The orange wires between stages animate only when something actually moved in the <strong>last 5 minutes</strong>; the “in 24 h” counts stay as context. The download wire also animates on live transfer speed.</p>
 
-  <h3 style="margin-top:1.3rem">Adding to the pipeline</h3>
-  <p class="small dim" style="margin-top:.4rem"><strong>Torrents:</strong> the easy way is the <strong>To-download list</strong> (the strip above the pipeline): type rough titles, hit save, and the pipeline hunts each one down — searches torrents-csv, picks the best seeded magnet (1080p-leaning), queues it in qBittorrent through the VPN. Alternatively drop <span class="mono">.torrent</span>/<span class="mono">.magnet</span> files into <span class="mono">/srv/media/torrents/watch</span>, or add magnets by hand in the qBittorrent WebUI at <span class="mono">192.168.0.222:8085</span> from your LAN. Completed downloads land in the wild zone; the gatekeeper takes over from there.</p>
-  <p class="small dim" style="margin-top:.4rem"><strong>Direct files</strong> (archive.org, ripped discs, anything non-torrent): <span class="mono">scp file bc@192.168.0.222:/srv/media/intake/</span> named <span class="mono">Title (Year).ext</span>. ClamAV scans it, ffprobe reads the real quality, and auto-promote shelves a confident name — or one click on the Intake card decides it yourself. Whatever you add travels the same gates: wild zone → gatekeeper → intake → ClamAV → library.</p>
-  <p class="small dim" style="margin-top:.4rem"><strong>Subtitles:</strong> automatic for everything in the library — “Find subs now” on the Library card forces a fetch round.</p>
-
-  <h3 style="margin-top:1.3rem">Subtitles pipeline</h3>
-  <p class="small dim" style="margin-top:.3rem">Every library video without subtitles gets a staged symlink; the fetcher (opensubtitles.com with your API key + napiprojekt keyless) downloads candidates into <span class="mono">intake-subs/staging</span>. Each candidate is ClamAV-scanned and structure-checked (real SRT cues, monotonic timestamps, sane size, no binary junk) before it attaches as <span class="mono">Movie.&lt;lang&gt;.srt</span> next to the video. Failures go to <span class="mono">intake-subs/quarantine</span> — never deleted. Videos that come up empty are queued for local transcription: the workstation agent (scripts/transcriber-agent.py) extracts 16 kHz audio, runs faster-whisper locally (CPU int8 or GPU float16), and drops the .srt into the same vet path. Nothing skips quarantine.</p>
-
-  <h3 style="margin-top:1.3rem">What local transcription costs</h3>
-  <p class="small dim" style="margin-top:.3rem">Unit: <strong>1MV = one month of eating vegan ≈ 87–90 kg CO₂e</strong> (diet greenhouse gases, Scarborough et al. 2014 — vegan ≈ 2.9 kg CO₂e/day). All figures are rough order-of-magnitude estimates; local electricity prices assumed at $0.15–0.30/kWh, US-average grid at ≈ 0.37 kg CO₂e/kWh.</p>
-  <table style="margin-top:.5rem"><tr><th>Job</th><th>Energy</th><th>Carbon</th><th>$</th></tr>
-    <tr><td class="small">Transcribe a 2 h movie — CPU (4-core laptop)</td><td class="small dim">0.1–0.2 kWh (~1–2 h compute)</td><td class="small dim">≈ 0.0005–0.001 MV</td><td class="small dim">$0.02–0.06</td></tr>
-    <tr><td class="small">Transcribe a 2 h movie — GPU (RTX-class)</td><td class="small dim">0.04–0.07 kWh (~6–12 min)</td><td class="small dim">≈ 0.0002–0.0003 MV</td><td class="small dim">≈ $0.01</td></tr>
-    <tr><td class="small">Same via cloud whisper API</td><td class="small dim">datacenter-side, similar order</td><td class="small dim">same order</td><td class="small dim">$0.72 — ~40× local</td></tr>
-    <tr><td class="small">Heavy month: 40 movies + 100 h podcasts</td><td class="small dim">2–3 kWh</td><td class="small dim">≈ 0.01 MV</td><td class="small dim">$0.30–0.90</td></tr>
-  </table>
-  <h4 style="margin-top:1rem">Ratios for perspective (1MV = 90 kg CO₂e)</h4>
-  <table style="margin-top:.4rem"><tr><th>Activity</th><th>In MV units</th></tr>
-    <tr><td class="small">Vegan diet month (definition)</td><td class="small dim">1 MV</td></tr>
-    <tr><td class="small">Vegetarian / medium-meat / heavy-meat diet month</td><td class="small dim">≈ 1.3 / 1.9 / 2.4 MV</td></tr>
-    <tr><td class="small">Strictly “local only” version of the same diet</td><td class="small dim">≈ 0.85–0.9 of it — food transport is only ~10% of food emissions</td></tr>
-    <tr><td class="small">Return transatlantic flight, economy</td><td class="small dim">≈ 11 MV (≈ 20+ counting radiative forcing)</td></tr>
-    <tr><td class="small">Driving an average US car</td><td class="small dim">1 MV ≈ 225 miles ≈ one week of average US driving</td></tr>
-    <tr><td class="small">Driving the same distance, EV on US grid</td><td class="small dim">1 MV ≈ 600–750 miles</td></tr>
-    <tr><td class="small">Cycling (extra food energy)</td><td class="small dim">1 MV ≈ 3,600 km cycled — driving those km ≈ 25 MV, so ~10× less per km</td></tr>
-    <tr><td class="small">1 hour of HD streaming</td><td class="small dim">≈ 0.0006–0.001 MV (grid-dependent)</td></tr>
-  </table>
-  <p class="small dim" style="margin-top:.5rem">So: transcribing your whole library costs roughly <strong>a minute of one transatlantic flight</strong> in carbon, and less than a coffee in electricity. The carbon you spent getting the movie is the download; the transcript is a rounding error.</p>
-
-  <h3 style="margin-top:1.3rem">Auto ad removal — feasibility</h3>
-  <p class="small dim" style="margin-top:.3rem">Yes, and it reuses this pipeline: whisper transcript → local LLM (gemma) marks ad spans with timestamps → ffmpeg cuts (stream-copy segments, re-encode only at cut edges). Strong on podcast ads (formulaic language), decent on broadcast TV bumps, unnecessary for movie torrents. Cost per podcast episode ≈ transcript (0.0001–0.0003 MV) + one LLM pass (~+0.0001 MV) ≈ a cent. Not built yet — podcast-first when you want it.</p>
-</dialog>
 </body>
 </html>
