@@ -164,8 +164,13 @@ button.st{appearance:none;font:inherit;color:inherit;text-align:left;cursor:poin
 dialog.stage{max-width:1020px;width:94vw;max-height:88vh;overflow:auto;padding:1.4rem 1.5rem;border:none;border-radius:20px;
   background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
 dialog.stage::backdrop{background:rgba(10,9,7,.55)}
-.stage-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin-bottom:.9rem}
-.stage-head h2{font-size:19px;letter-spacing:-.02em}
+.stage-head{position:sticky;top:0;z-index:2;display:flex;justify-content:space-between;align-items:center;gap:1rem;
+  margin:-1.4rem -1.5rem 1rem;padding:1.1rem 1.5rem .85rem;background:var(--surface);border-bottom:1.5px solid var(--border)}
+.stage-head h2{font-size:19px;letter-spacing:-.02em;min-width:0}
+#wish-text{width:100%;min-height:140px;resize:vertical;font-family:var(--mono);font-size:13.5px;line-height:1.6;padding:.65rem .75rem;
+  border:1.5px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)}
+#wish-text::placeholder{color:var(--text-3)}
+#wish-text:focus{outline:none;border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
 .card{background:var(--bg);border:1.5px solid var(--border);border-radius:14px;padding:.9rem;margin:.8rem 0;min-width:0}
 .card h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-2);margin-bottom:.7rem;display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}
 .tbl{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
@@ -229,6 +234,12 @@ input,select{background:var(--surface);color:var(--text);border:1.5px solid var(
   <span class="sl-more">server status &#9656;</span>
 </button>
 
+<button type="button" class="statusline wishlist" id="wishlist-card" data-stage="wish" aria-haspopup="dialog">
+  <span class="sl-lamp" style="color:var(--accent)"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-sparkle"/></svg></span>
+  <span class="sl-text" id="wl-note">To-download list: type rough titles — the pipeline finds, fetches and shelves them.</span>
+  <span class="sl-more">to-download &#9656;</span>
+</button>
+
 <section class="flow" id="flow" aria-label="Media pipeline flow">
   <button type="button" class="st s-dl" id="st-dl" data-stage="dl" aria-haspopup="dialog">
     <span class="glyph"><svg aria-hidden="true"><use id="dl-glyph" href="/static/library-icons.svg#i-shield-lock"/></svg></span>
@@ -275,12 +286,6 @@ input,select{background:var(--surface);color:var(--text);border:1.5px solid var(
     <span class="st-note" id="lib-note"></span>
   </button>
 </section>
-
-<button type="button" class="statusline wishlist" id="wishlist-card" data-stage="wish" aria-haspopup="dialog">
-  <span class="sl-lamp" style="color:var(--accent)"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-sparkle"/></svg></span>
-  <span class="sl-text" id="wl-note">Wishlist: rough titles in — the pipeline finds, fetches and shelves them.</span>
-  <span class="sl-more">wishlist &#9656;</span>
-</button>
 
 <dialog id="stage-dialog" class="stage" aria-labelledby="stage-title">
   <div class="stage-head">
@@ -524,7 +529,7 @@ function updateFlow(s, stale) {
   const wlWanted = wi.filter(i => ["wanted", "no seeds"].includes(i.status)).length;
   const wlBusy = wi.filter(i => i.status === "queued").length;
   const wlDone = wi.filter(i => i.status === "in library").length;
-  $("wl-note").innerHTML = `Wishlist: <b>${wlWanted}</b> to find · <b>${wlBusy}</b> fetching · <b>${wlDone}</b> shelved`
+  $("wl-note").innerHTML = `To-download list: <b>${wlWanted}</b> to find · <b>${wlBusy}</b> fetching · <b>${wlDone}</b> shelved`
     + (s.wishlist?.last_run ? ` · last hunt ${ago(s.wishlist.last_run)} ago` : " · hunt pending");
 
   if (!d.running && d.payload) setWire(0, "blocked", 0, "paused: tunnel down");
@@ -710,13 +715,13 @@ function htmlWishlist(s) {
   const items = wl.items || [];
   const text = items.map(i => i.text).join("\n");
   const pillFor = st => ({"wanted":"dim","no seeds":"warn","queued":"ok","in library":"ok","failed":"bad"}[st] || "dim");
-  const tipFor = st => ({"wanted":"waiting for the next search round","no seeds":"found name matches but nothing seeded enough yet — retried every round",
+  const tipFor = st => ({"wanted":"waiting for the next hunt round","no seeds":"found name matches but nothing seeded enough yet — retried every round",
     "queued":"best magnet queued in qBittorrent, downloading through the tunnel",
     "in library":"shelved — done!","failed":"gave up after several rounds — check the spelling, or try a different year"}[st] || "");
   return `<div class="card">
-    <h2>Your list — one rough title per line <span class="small dim">year optional, spelling approximate</span></h2>
-    <textarea id="wish-text" rows="6" spellcheck="false" style="width:100%;resize:vertical;font-family:var(--mono);font-size:13px;padding:.55rem;border:1.5px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text)">${esc(text)}</textarea>
-    <div style="margin-top:.6rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap">
+    <h2>What do you want to watch? <span class="small dim">one rough title per line — year optional, spelling approximate</span></h2>
+    <textarea id="wish-text" rows="7" spellcheck="false" placeholder="Kiki's Delivery Service 1989\nDredd\nWilde (1997)\nDark Days">${esc(text)}</textarea>
+    <div style="margin-top:.7rem;display:flex;gap:.7rem;align-items:center;flex-wrap:wrap">
       <button id="wish-save" class="act primary">Save list &amp; start hunting</button>
       <span class="small dim">Each line is searched on torrents-csv; the best seeded magnet wins (prefers 1080p, sane size, year match) and is queued in qBittorrent through the VPN. Already-owned titles are skipped. Last hunt: ${wl.last_run ? ago(wl.last_run) + " ago" : "pending"} · every ${wl.every_minutes || 20} min.</span>
     </div>
@@ -725,7 +730,7 @@ function htmlWishlist(s) {
       <td>${badge(i.status || "wanted", pillFor(i.status), tipFor(i.status))}</td>
       <td class="small dim trunc" title="${esc(i.detail || "")}">${esc(i.detail || "")}</td>
       <td class="small dim">${i.ts ? ago(i.ts) + " ago" : ""}</td></tr>`).join("") + `</table>`
-    : `<div class="empty">List is empty — type the movies you want above.</div>`);
+    : `<div class="empty">The list is empty — type a few titles above and hit Save.</div>`);
 }
 
 const STAGES = {
@@ -741,8 +746,8 @@ const STAGES = {
     foot: "Movies land as Title (Year)/Title (Year) so Jellyfin matches them. Manual Promote always overrides the auto gates."},
   lib: {title: "Output zone — library shelves", body: htmlLibrary,
     foot: "Jellyfin reads this read-only at 192.168.0.222:8096 · shelf UI at :8080."},
-  wish: {title: "Wishlist — rough titles in, media out", body: htmlWishlist,
-    foot: "One search round every 20 min, two titles per round. A pick is queued in qBittorrent through the tunnel; the normal gates (gatekeeper → ClamAV → trust → probe) take over from there."},
+  wish: {title: "To-download list — rough titles in, media out", body: htmlWishlist,
+    foot: "One hunt round every 20 min, two titles per round. A pick is queued in qBittorrent through the tunnel; the normal gates (gatekeeper → ClamAV → trust → probe) take over from there. Esc or Close dismisses."},
 };
 let currentStage = null;
 function renderStage() {
@@ -766,8 +771,9 @@ function openStage(key) {
   currentStage = key;
   $("stage-title").textContent = st.title;
   $("stage-foot").textContent = st.foot || "";
-  renderStage();
   $("stage-dialog").showModal();
+  renderStage();
+  if (key === "wish") { const t = $("wish-text"); if (t) { t.focus(); t.setSelectionRange(t.value.length, t.value.length); } }
 }
 
 function render(s) {
@@ -870,7 +876,7 @@ setInterval(refresh, 10000);
   <p class="small dim" style="margin-top:.5rem">The orange wires between stages animate only when something actually moved in the <strong>last 5 minutes</strong>; the “in 24 h” counts stay as context. The download wire also animates on live transfer speed.</p>
 
   <h3 style="margin-top:1.3rem">Adding to the pipeline</h3>
-  <p class="small dim" style="margin-top:.3rem"><strong>Torrents:</strong> drop <span class="mono">.torrent</span> or <span class="mono">.magnet</span> files into <span class="mono">/srv/media/torrents/watch</span> on the VM — qBittorrent picks them up within a minute and downloads through the VPN. (Or add magnets by hand in the qBittorrent WebUI at <span class="mono">192.168.0.222:8085</span> from your LAN.) Completed downloads land in the wild zone; the gatekeeper takes over from there.</p>
+  <p class="small dim" style="margin-top:.4rem"><strong>Torrents:</strong> the easy way is the <strong>To-download list</strong> (the strip above the pipeline): type rough titles, hit save, and the pipeline hunts each one down — searches torrents-csv, picks the best seeded magnet (1080p-leaning), queues it in qBittorrent through the VPN. Alternatively drop <span class="mono">.torrent</span>/<span class="mono">.magnet</span> files into <span class="mono">/srv/media/torrents/watch</span>, or add magnets by hand in the qBittorrent WebUI at <span class="mono">192.168.0.222:8085</span> from your LAN. Completed downloads land in the wild zone; the gatekeeper takes over from there.</p>
   <p class="small dim" style="margin-top:.4rem"><strong>Direct files</strong> (archive.org, ripped discs, anything non-torrent): <span class="mono">scp file bc@192.168.0.222:/srv/media/intake/</span> named <span class="mono">Title (Year).ext</span>. ClamAV scans it, ffprobe reads the real quality, and auto-promote shelves a confident name — or one click on the Intake card decides it yourself. Whatever you add travels the same gates: wild zone → gatekeeper → intake → ClamAV → library.</p>
   <p class="small dim" style="margin-top:.4rem"><strong>Subtitles:</strong> automatic for everything in the library — “Find subs now” on the Library card forces a fetch round.</p>
 
