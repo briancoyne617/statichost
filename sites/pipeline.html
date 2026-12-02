@@ -61,7 +61,7 @@ a{color:var(--accent);text-decoration:none}
 .st{position:relative;display:flex;flex-direction:column;gap:.55rem;min-width:0;padding:.8rem .95rem .95rem;color:var(--text);text-decoration:none;
   background:var(--surface);border:1.5px solid color-mix(in srgb,var(--st-c,var(--border)) 40%,var(--border));border-radius:20px;box-shadow:var(--shadow);
   transition:transform .12s,border-color .12s;--st-c:var(--st-unknown)}
-a.st:hover,a.st:active{transform:translateY(-2px);border-color:var(--st-c)}
+a.st:hover,a.st:active,button.st:hover,button.st:active{transform:translateY(-2px);border-color:var(--st-c)}
 .st-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem}
 .st-name{font-size:11.5px;font-weight:700;letter-spacing:.11em;text-transform:uppercase;color:var(--text-2)}
 .st-count{display:inline-flex;align-items:center;gap:.4rem;font-weight:700;font-size:24px;line-height:1;color:var(--st-c);font-variant-numeric:tabular-nums}
@@ -145,16 +145,28 @@ a.st:hover,a.st:active{transform:translateY(-2px);border-color:var(--st-c)}
 .px-more{font-size:12px;color:var(--text-3);text-align:center}
 .px-more:empty{display:none}
 
-/* ===== collapsed text view (the original tables) ===== */
-.textview{background:var(--surface);border:1.5px solid var(--border);border-radius:18px;margin-top:.4rem}
-.textview>summary{display:flex;align-items:center;gap:.7rem;min-height:52px;padding:0 1.1rem;cursor:pointer;list-style:none;font-weight:700;font-size:15px}
-.textview>summary::-webkit-details-marker{display:none}
-.textview>summary::after{content:"+";margin-left:auto;font:22px/1 var(--mono);color:var(--accent)}
-.textview[open]>summary::after{content:"\2212"}
-.tv-flag{display:inline-flex;align-items:center;gap:.35rem;font-size:12.5px;font-weight:700;color:var(--st-c)}
-.tv-flag svg{width:16px;height:16px}
-.tv-body{padding:0 .8rem 1rem}
-.card{background:var(--bg);border:1.5px solid var(--border);border-radius:14px;padding:.9rem;margin:.8rem 0;min-width:0;scroll-margin-top:1rem}
+/* ===== server status strip: one line, default collapsed, click for the modal ===== */
+.statusline{display:flex;align-items:center;gap:.6rem;width:100%;margin:0 0 1.2rem;padding:.55rem .95rem;border-radius:14px;cursor:pointer;
+  font:inherit;font-size:13.5px;color:var(--text);background:var(--surface);border:1.5px solid color-mix(in srgb,var(--st-c) 45%,var(--border));
+  --st-c:var(--st-unknown);transition:border-color .12s}
+.statusline:hover{border-color:var(--st-c)}
+.sl-lamp{display:inline-flex;flex:none;color:var(--st-c)} .sl-lamp svg{width:17px;height:17px}
+.sl-text{flex:1;min-width:0;text-align:left;color:var(--text-2);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sl-text b{color:var(--text)} .sl-text .needs{color:var(--st-warn)}
+.sl-more{flex:none;font-size:12px;font-weight:700;color:var(--st-c);white-space:nowrap}
+
+/* stations are clickable buttons opening the big modal */
+button.st{appearance:none;font:inherit;color:inherit;text-align:left;cursor:pointer;width:100%}
+.needs-dot{position:absolute;top:.75rem;right:.85rem;width:9px;height:9px;border-radius:99px;background:var(--st-down);
+  box-shadow:0 0 0 3px color-mix(in srgb,var(--st-down) 22%,transparent)}
+
+/* the big stage modal */
+dialog.stage{max-width:1020px;width:94vw;max-height:88vh;overflow:auto;padding:1.4rem 1.5rem;border:none;border-radius:20px;
+  background:var(--surface);color:var(--text);box-shadow:var(--shadow)}
+dialog.stage::backdrop{background:rgba(10,9,7,.55)}
+.stage-head{display:flex;justify-content:space-between;align-items:baseline;gap:1rem;margin-bottom:.9rem}
+.stage-head h2{font-size:19px;letter-spacing:-.02em}
+.card{background:var(--bg);border:1.5px solid var(--border);border-radius:14px;padding:.9rem;margin:.8rem 0;min-width:0}
 .card h2{font-size:12.5px;text-transform:uppercase;letter-spacing:.07em;color:var(--text-2);margin-bottom:.7rem;display:flex;justify-content:space-between;align-items:center;gap:.6rem;flex-wrap:wrap}
 .tbl{max-width:100%;overflow-x:auto;overscroll-behavior-inline:contain}
 table{width:100%;border-collapse:collapse;font-size:14px;min-width:max-content}
@@ -191,6 +203,7 @@ input,select{background:var(--surface);color:var(--text);border:1.5px solid var(
     <h1>Media pipeline</h1>
   </div>
   <div class="library-controls" aria-label="Library controls">
+    <button type="button" class="icon-btn has-label" data-help aria-label="Help: what the pills mean, costs, subtitles" title="Help — pills, subtitles pipeline, transcription costs"><span style="font-weight:800;font-size:15px">?</span><span class="btn-label">Help</span></button>
     <button type="button" class="icon-btn has-label" data-library-sync aria-label="Sync desktop theme" title="Pull in the newest theme from the desktop"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-palette"/></svg><span class="btn-label">Sync theme</span></button>
     <button type="button" class="icon-btn" data-library-theme aria-label="Switch to light theme"><svg aria-hidden="true" data-theme-icon><use href="/static/library-icons.svg#i-sun"/></svg></button>
     <details class="library-tools" data-library-tools hidden>
@@ -210,8 +223,14 @@ input,select{background:var(--surface);color:var(--text);border:1.5px solid var(
 
 <div id="banners"></div>
 
+<button type="button" class="statusline" id="statusline" data-stage="server" aria-haspopup="dialog">
+  <span class="sl-lamp" id="sl-lamp"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-live"/></svg></span>
+  <span class="sl-text" id="sl-text">checking the server…</span>
+  <span class="sl-more">server status &#9656;</span>
+</button>
+
 <section class="flow" id="flow" aria-label="Media pipeline flow">
-  <a class="st s-dl" id="st-dl" href="#dl-card" data-jump="dl-card">
+  <button type="button" class="st s-dl" id="st-dl" data-stage="dl" aria-haspopup="dialog">
     <span class="glyph"><svg aria-hidden="true"><use id="dl-glyph" href="/static/library-icons.svg#i-shield-lock"/></svg></span>
     <span class="dl-main">
       <span class="st-name">Downloads</span>
@@ -219,66 +238,58 @@ input,select{background:var(--surface);color:var(--text);border:1.5px solid var(
       <span class="st-note" id="dl-note">Waiting for the first sample</span>
       <ul class="dl-list" id="dl-list"></ul>
     </span>
-  </a>
+  </button>
 
   <div class="wire v w1" id="w1"><svg aria-hidden="true"></svg><span class="wire-label" id="w1-label"></span></div>
 
-  <a class="st s-gate" id="st-gate" href="#screen-card" data-jump="screen-card">
+  <button type="button" class="st s-gate" id="st-gate" data-stage="gate" aria-haspopup="dialog">
     <span class="glyph"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-shield-lock"/></svg></span>
     <span class="st-name">Gatekeeper</span>
     <span class="gate-nums"><span class="st-live" id="gate-ok"></span><span class="st-held" id="gate-held"></span></span>
     <span class="gate-sub">last 24 h</span>
-  </a>
+  </button>
 
   <div class="wire h w3" id="w3"><svg aria-hidden="true"></svg><span class="wire-label" id="w3-label"></span></div>
 
-  <a class="st s-quar" id="st-quar" href="#quar-card" data-jump="quar-card">
+  <button type="button" class="st s-quar" id="st-quar" data-stage="quar" aria-haspopup="dialog">
+    <span class="needs-dot" id="quar-dot" hidden></span>
     <span class="st-head"><span class="st-name">Quarantine</span><span class="st-count" id="quar-count"></span></span>
     <img class="st-art" id="quar-art" src="/static/media-flow/quarantine.webp" width="620" height="347" alt="">
     <span class="st-note" id="quar-note"></span>
-  </a>
+  </button>
 
   <div class="wire v w2" id="w2"><svg aria-hidden="true"></svg><span class="wire-label" id="w2-label"></span></div>
 
-  <a class="st s-intake" id="st-intake" href="#intake-card" data-jump="intake-card">
+  <button type="button" class="st s-intake" id="st-intake" data-stage="intake" aria-haspopup="dialog">
+    <span class="needs-dot" id="intake-dot" hidden></span>
     <span class="st-head"><span class="st-name">Intake</span><span class="st-count" id="intake-count"></span></span>
     <img class="st-art" id="intake-art" src="/static/media-flow/intake.webp" width="640" height="329" alt="">
     <span class="st-note" id="intake-note"></span>
-  </a>
+  </button>
 
   <div class="wire v w4" id="w4"><svg aria-hidden="true"></svg><span class="wire-label" id="w4-label"></span></div>
 
-  <a class="st s-lib" id="st-lib" href="#library-card" data-jump="library-card">
+  <button type="button" class="st s-lib" id="st-lib" data-stage="lib" aria-haspopup="dialog">
     <span class="st-head"><span class="st-name">Library</span><span class="st-count" id="lib-count"></span></span>
     <span class="px-wrap"><svg class="px" id="px" role="img" aria-label="The library shelves"></svg><span class="px-legend" id="px-legend"></span><span class="px-more" id="px-more"></span></span>
     <span class="st-note" id="lib-note"></span>
-  </a>
+  </button>
 </section>
 
-<details class="textview" id="textview">
-  <summary>Text details <span class="tv-flag" id="tv-flag"></span></summary>
-  <div class="tv-body">
-    <div class="card" id="tunnel-card"><h2>Tunnel &amp; VPN <span id="tunnel-pill"></span></h2>
-      <div class="tbl"><table><tbody id="tunnel-rows"></tbody></table></div>
-    </div>
-    <div class="card" id="dl-card"><h2>Downloads <span id="dl-meta" class="small dim"></span></h2>
-      <div id="dl-body" class="tbl"></div>
-    </div>
-    <div class="card" id="screen-card"><h2>Screening &mdash; gatekeeper verdicts <span id="screen-meta" class="small dim"></span></h2>
-      <div id="screen-body" class="tbl"></div>
-    </div>
-    <div class="card" id="quar-card"><h2>Quarantine &mdash; held, never deleted <span id="quar-meta" class="small dim"></span></h2>
-      <div id="quar-body" class="tbl"></div>
-    </div>
-    <div class="card" id="intake-card"><h2>Intake &mdash; pending promote to library</h2>
-      <div id="intake-body" class="tbl"></div>
-    </div>
-    <div class="card" id="library-card"><h2>Output zone &mdash; library shelves <a class="small" href="http://192.168.0.222:8080">open on the Shelf &#8599;</a></h2>
-      <div id="lib-body" class="tbl"></div>
-    </div>
-    <p class="small dim" id="updated"></p>
+<button type="button" class="statusline wishlist" id="wishlist-card" data-stage="wish" aria-haspopup="dialog">
+  <span class="sl-lamp" style="color:var(--accent)"><svg aria-hidden="true"><use href="/static/library-icons.svg#i-sparkle"/></svg></span>
+  <span class="sl-text" id="wl-note">Wishlist: rough titles in — the pipeline finds, fetches and shelves them.</span>
+  <span class="sl-more">wishlist &#9656;</span>
+</button>
+
+<dialog id="stage-dialog" class="stage" aria-labelledby="stage-title">
+  <div class="stage-head">
+    <h2 id="stage-title"></h2>
+    <button type="button" class="act" id="stage-close">Close</button>
   </div>
-</details>
+  <div id="stage-body" class="tbl"></div>
+  <p class="small dim" id="stage-foot" style="margin-top:.9rem"></p>
+</dialog>
 <div class="toast" id="toast" role="status"></div>
 </div>
 
@@ -310,21 +321,27 @@ function toast(msg, ok) {
   clearTimeout(t._h); t._h = setTimeout(() => t.style.display = "none", 6000);
 }
 const pill = (text, cls) => `<span class="pill ${cls}">${esc(text)}</span>`;
-const badge = (text, cls) => `<span class="badge ${cls}">${esc(text)}</span>`;
+const badge = (text, cls, tip) => `<span class="badge ${cls}"${tip ? ` title="${esc(tip)}"` : ""}>${esc(text)}</span>`;
 
 /* ---------- demo sample (?demo=1) and derived numbers ---------- */
 const DEMO_STATE = () => { const now = Math.floor(Date.now()/1000); return {
   generated_at: now,
-  tunnel: {gluetun:"running", health:"healthy", forwarded_port:51234, pf_requested:true, last_leaktest:{ok:true, at:now-5400, detail:"ok"}},
+  tunnel: {gluetun:"running", health:"healthy", forwarded_port:51234, pf_requested:true, jellyfin:"up", last_leaktest:{ok:true, at:now-5400, detail:"ok"}},
   qbt: {reachable:true, auth:"ok", speed_dl:6.4*1048576, torrents:[
     {name:"The Third Man (1949) 1080p", progress:.62, state:"downloading", tracker:"http://tracker.example/announce", seeds:41, peers:6, dlspeed:4.4*1048576, eta:310},
     {name:"Nosferatu (1922) restored", progress:.18, state:"downloading", tracker:"http://tracker.example/announce", seeds:12, peers:3, dlspeed:2*1048576, eta:1480}]},
   zones: {incomplete:{count:2, bytes:3.1e9, recent:[]}, complete:{count:1, bytes:1.4e9, recent:[]},
-    quarantine:{count:3, bytes:2.2e8, recent:[{name:"ZZTEST3 WithExe (2022)", size:8e7, files:2, mtime:now-3600},{name:"Mystery Pack.rar", size:9e7, files:1, mtime:now-86400},{name:"Odd Container.mkv", size:5e7, files:1, mtime:now-90000}]},
+    quarantine:{count:3, bytes:2.2e8, recent:[{name:"ZZTEST3 WithExe (2022)-20261129195302", size:8e7, files:2, mtime:now-3600, reason:"suspicious file: setup.exe", reason_ts:"2026-11-29 19:53:02"},{name:"Mystery Pack.rar-20261128190210", size:9e7, files:1, mtime:now-86400, reason:"no media file found", reason_ts:"2026-11-28 19:02:10"},{name:"Odd Container.mkv-20261128011504", size:5e7, files:1, mtime:now-90000, reason:"unparseable media (shorter than 10 min)", reason_ts:"2026-11-28 01:15:04"}]},
     intake:{count:2, bytes:2.6e9, recent:[{name:"Metropolis (1927).mkv", size:1.9e9},{name:"Dracula (1931).mp4", size:7e8}]}},
   library: {shelves:{audiobooks:{items:11,newest:now-86400*4},books:{items:23,newest:now-86400*2},files:{items:6,newest:now-86400*9},movies:{items:19,newest:now-5000},
       music:{items:14,newest:now-86400*3},photos:{items:5,newest:now-86400*12},podcasts:{items:7,newest:now-86400},tv:{items:9,newest:now-86400*6}},
     recent:[{shelf:"movies",name:"Nosferatu (1922)",mtime:now-5000},{shelf:"podcasts",name:"Houston We Have a Podcast",mtime:now-40000},{shelf:"books",name:"Bram Stoker",mtime:now-90000}]},
+  subs: {last_run: now-700, queue: 2, note: "not due yet", attached: ["Metropolis (1927).en.srt"]},
+  wishlist: {last_run: now-1500, every_minutes: 20, items: [
+    {text:"Kiki's Delivery Service (1989)", status:"queued", detail:"queued: Kiki's Delivery Service (1989) 1080p · year match · 23 seeds · 1.1 GB", ts:now-7200},
+    {text:"Dark Days 2000", status:"in library", detail:"shelved — wishlist entry complete", ts:now-86400},
+    {text:"Wilde", status:"in library", detail:"already on the shelf", ts:now-86400},
+    {text:"Picnic at Hanging Rock 1975", status:"no seeds", detail:"no candidate yet (needs seeds ≥ 2, 0.3–30 GB, title match)", attempts:2, ts:now-172800}]},
   screening: {recent:[{ts:"2026-11-29 19:53:02",verdict:"quarantine",name:"ZZTEST3 WithExe (2022)",detail:"suspicious file: setup.exe"},{ts:"2026-11-29 19:50:02",verdict:"moved",name:"Metropolis (1927).mkv",detail:""}],
     moved24h:5, quarantined24h:2, last_run:"2026-11-29 19:53:02"}}; };
 
@@ -485,7 +502,8 @@ function updateFlow(s, stale) {
 
   $("dl-list").innerHTML = (d.q.torrents || []).slice(0, 3).map(x => `<li class="dl-item"><span class="dl-name" title="${esc(x.name)}">${esc(x.name)}</span><span class="dl-pct">${Math.round((x.progress || 0) * 100)}%</span><div class="bar"><i style="width:${Math.round((x.progress || 0) * 100)}%"></i></div></li>`).join("");
   setState($("st-gate"), sc.quarantined24h ? "held" : "live");
-  $("gate-ok").innerHTML = `${icon("live")}${sc.moved24h ?? 0} passed`; $("gate-held").innerHTML = `${icon("held")}${sc.quarantined24h ?? 0} held`;
+  $("gate-ok").innerHTML = `<span title="gatekeeper passed and moved to intake in the last 24 h">${icon("live")}${sc.moved24h ?? 0} passed</span>`;
+  $("gate-held").innerHTML = `<span title="held in quarantine in the last 24 h — never deleted, needs your decision">${icon("held")}${sc.quarantined24h ?? 0} held</span>`;
 
   const qn = z.quarantine?.count ?? 0; setState($("st-quar"), qn ? "held" : "live");
   $("quar-count").innerHTML = stCount(qn ? "held" : "live", qn); $("quar-art").classList.toggle("ghost", !qn);
@@ -502,18 +520,29 @@ function updateFlow(s, stale) {
   $("lib-note").innerHTML = newest ? `Newest: <b>${esc(newest.name)}</b> · ${ago(newest.mtime)} ago` : "Library empty.";
   renderShelves(d);
 
+  const wi = s.wishlist?.items || [];
+  const wlWanted = wi.filter(i => ["wanted", "no seeds"].includes(i.status)).length;
+  const wlBusy = wi.filter(i => i.status === "queued").length;
+  const wlDone = wi.filter(i => i.status === "in library").length;
+  $("wl-note").innerHTML = `Wishlist: <b>${wlWanted}</b> to find · <b>${wlBusy}</b> fetching · <b>${wlDone}</b> shelved`
+    + (s.wishlist?.last_run ? ` · last hunt ${ago(s.wishlist.last_run)} ago` : " · hunt pending");
+
   if (!d.running && d.payload) setWire(0, "blocked", 0, "paused: tunnel down");
   else if (d.speed === null) setWire(0, "nodata", 0, d.running ? "no download data" : "tunnel off");
   else if (d.speed > 0) setWire(0, "active", strengthOf(d.speed, 20 * 1048576), fmtSpeed(d.speed));
   else setWire(0, "idle", 0, "idle");
-  const flow = (i, n, noun, limit) => n > 0 ? setWire(i, "active", strengthOf(n, limit), n + " " + noun) : setWire(i, "idle", 0, "none in 24 h");
-  flow(1, sc.moved24h ?? 0, "passed in 24 h", 12);
-  flow(2, sc.quarantined24h ?? 0, "held in 24 h", 6);
-  flow(3, d.added24h, "shelved in 24 h", 12);
+  const flow = (i, n5, n24, noun, limit) => {
+    // animate only on movement in the last 5 minutes; the 24 h count is context
+    const base = n24 > 0 ? n24 + " " + noun : "quiet in 24 h";
+    return n5 > 0 ? setWire(i, "active", strengthOf(n5, limit), base + " · " + n5 + " now")
+                  : setWire(i, "idle", 0, base);
+  };
+  flow(1, sc.moved5m ?? 0, sc.moved24h ?? 0, "passed in 24 h", 6);
+  flow(2, sc.quar5m ?? 0, sc.quarantined24h ?? 0, "held in 24 h", 3);
+  flow(3, lib.shelved5m ?? 0, d.added24h, "shelved in 24 h", 6);
   layoutWires(); kick();
-
-  const tv = $("tv-flag"); setState(tv, qn ? "held" : inn ? "waiting" : "live");
-  tv.innerHTML = qn ? `${icon("held")}${qn} held` : inn ? `${icon("waiting")}${inn} waiting` : `${icon("live")}all quiet`;
+  $("quar-dot").hidden = !qn;
+  $("intake-dot").hidden = !inn;
 }
 
 /* ---------- text view (the original tables) ---------- */
@@ -526,61 +555,124 @@ function flags(s) {
   if (t.gluetun === "running" && t.pf_requested && !t.forwarded_port) out.push(["amber", "Tunnel is up but the forwarded port hasn't arrived yet (PIA port forwarding pending)."]);
   if (t.last_leaktest && t.last_leaktest.ok === false) out.push(["red", `Last leak test FAILED (${ago(t.last_leaktest.at)} ago): ${t.last_leaktest.detail}`]);
   const q = s.screening?.quarantined24h || 0;
-  if (q > 0) out.push(["amber", `${q} download${q>1?"s":""} quarantined by the gatekeeper in the last 24h. Review the screening log in the text details below.`]);
+  if (q > 0) out.push(["amber", `${q} download${q>1?"s":""} quarantined by the gatekeeper in the last 24h. Open the Quarantine card for the report — release or keep, your call.`]);
   return out;
 }
 
-function render(s) {
-  const z = s.zones || {}, t = s.tunnel || {}, q = s.qbt || {}, lib = s.library || {}, sc = s.screening || {};
-  $("banners").innerHTML = flags(s).map(([c, m]) => `<div class="banner ${c}">${icon(c === "red" ? "down" : "waiting")}<span><strong>${c === "red" ? "Problem." : "Heads up."}</strong> ${esc(m)}</span></div>`).join("");
+/* ---------- server status strip (top, one line, default collapsed) ---------- */
+function renderStatusline(s) {
+  const d = derive(s), t = d.t, q = d.q;
+  const leak = t.last_leaktest;
+  const needs = (s.zones?.quarantine?.count || 0) + (s.zones?.intake?.count || 0);
+  const bad = !d.healthy || leak?.ok === false;
+  const lamp = $("sl-lamp"); setState(lamp, bad ? "down" : needs ? "warn" : "live");
+  $("sl-text").innerHTML =
+    `Tunnel <b>${d.healthy ? "healthy" : esc((t.gluetun || "offline") + (t.health && t.health !== "none" && t.health !== "unknown" ? " / " + t.health : ""))}</b>` +
+    ` · qbt <b>${q.reachable ? (q.auth === "ok" ? "ok" : esc(q.auth)) : "offline"}</b>` +
+    ` · Jellyfin <b>${t.jellyfin === "up" ? "up" : "down"}</b>` +
+    (t.forwarded_port ? ` · port <span class="mono">${esc(t.forwarded_port)}</span>` : "") +
+    (needs ? ` · <b class="needs">${needs} need your look</b>` : " · all quiet") +
+    (leak && leak.ok === false ? ` · <b>leak test failed</b>` : "");
+}
 
+/* ---------- stage sections: the old bottom cards, now one big modal each ---------- */
+function htmlServer(s) {
+  const t = s.tunnel || {}, q = s.qbt || {};
   const running = t.gluetun === "running";
   const healthy = running && (t.health === "healthy" || t.health === "none");
-  $("tunnel-pill").innerHTML = !running ? pill("OFFLINE", "bad") : healthy ? pill("UP · healthy", "ok") : pill("up · " + t.health, "warn");
   const leak = t.last_leaktest;
-  $("tunnel-rows").innerHTML = [
+  const rows = [
     ["Gluetun container", `${esc(t.gluetun||"missing")} / ${esc(t.health||"?")}`],
-    ["Forwarded port", t.forwarded_port ? `<span class="mono">${esc(t.forwarded_port)}</span>` : (t.pf_requested ? pill("pending", "warn") : pill("off", "dim"))],
+    ["Forwarded port", t.forwarded_port ? `<span class="mono">${esc(t.forwarded_port)}</span>` : (t.pf_requested ? pill("pending","warn") : pill("off","dim"))],
     ["Last leak test", leak ? (leak.ok ? badge("PASS "+ago(leak.at)+" ago","ok") : badge("FAIL "+ago(leak.at)+" ago","bad") + ` <span class="small dim">${esc(leak.detail)}</span>`) : badge("never run","dim")],
+    ["qBittorrent", q.reachable ? badge(q.auth === "ok" ? "reachable · auth ok" : "reachable · " + esc(q.auth), q.auth === "ok" ? "ok" : "warn") : badge("offline","bad")],
+    ["Jellyfin", t.jellyfin === "up" ? badge("up · :8096","ok") : badge("down","bad")],
+    ["Exporter sample", `<span class="small dim">${ago(s.generated_at)} ago · cron every minute on the VM</span>`],
     ["Run leak test", `<button id="leakbtn" class="act primary">Leak test now</button> <span class="small dim">(fails closed: checks tunnel IP, netns binding, DNS)</span>`],
-  ].map(([k,v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("");
-  $("leakbtn").onclick = () => { queueCmd({type:"leaktest"}, "Leak test queued — takes ~30s"); };
+  ];
+  return `<div class="card"><h2>Tunnel &amp; services ${!running ? pill("OFFLINE","bad") : healthy ? pill("UP · healthy","ok") : pill("up · "+esc(t.health||"?"),"warn")}</h2>
+    <div class="tbl"><table><tbody>${rows.map(([k,v]) => `<tr><th>${k}</th><td>${v}</td></tr>`).join("")}</tbody></table></div></div>`;
+}
 
-  const db = $("dl-body");
+function htmlDownloads(s) {
+  const q = s.qbt || {};
   if (!q.reachable) {
     const why = q.auth === "not-configured" ? "qBittorrent WebUI credentials not set yet (QBIT_WEBUI_USER/PASS in torrents.env)" :
       q.auth === "bad-creds" ? "WebUI credentials rejected" :
       q.auth === "pending" ? "WebUI unreachable (is the stack up?)" : "unreachable";
-    db.innerHTML = `<div class="empty">qBittorrent offline — ${esc(why)}.</div>`;
-  } else if (!q.torrents?.length) {
-    db.innerHTML = `<div class="empty">No torrents queued.</div>`;
-  } else {
-    db.innerHTML = `<table><tr><th>File</th><th>Progress</th><th>State</th><th>From</th><th>Seeds/Peers</th><th>Speed</th><th>ETA</th></tr>` +
-      q.torrents.map(t2 => `<tr>
-        <td class="trunc" title="${esc(t2.name)}">${esc(t2.name)}</td>
-        <td><div style="display:flex;gap:8px;align-items:center"><div class="bar"><i class="${t2.progress>=1?"done":""}" style="width:${Math.round(t2.progress*100)}%"></i></div><span class="small dim">${Math.round(t2.progress*100)}%</span></div></td>
-        <td>${badge(t2.state, t2.state==="downloading"?"ok":t2.state==="stalled"?"warn":"dim")}</td>
-        <td class="small dim">${esc(host(t2.tracker))}</td>
-        <td class="small">${t2.seeds}/${t2.peers}</td>
-        <td class="small mono">${fmtSpeed(t2.dlspeed)||"—"}</td>
-        <td class="small">${fmtEta(t2.eta)}</td></tr>`).join("") + `</table>`;
+    return `<div class="empty">qBittorrent offline — ${esc(why)}.</div>`;
   }
+  if (!q.torrents?.length) return `<div class="empty">No torrents queued. Add some by dropping .torrent or .magnet files into /srv/media/torrents/watch on the VM.</div>`;
+  return `<table><tr><th>File</th><th>Progress</th><th>State</th><th>From</th><th>Seeds/Peers</th><th>Speed</th><th>ETA</th></tr>` +
+    q.torrents.map(t2 => `<tr>
+      <td class="trunc" title="${esc(t2.name)}">${esc(t2.name)}</td>
+      <td><div style="display:flex;gap:8px;align-items:center"><div class="bar"><i class="${t2.progress>=1?"done":""}" style="width:${Math.round(t2.progress*100)}%"></i></div><span class="small dim">${Math.round(t2.progress*100)}%</span></div></td>
+      <td>${badge(t2.state, t2.state==="downloading"?"ok":t2.state==="stalled"?"warn":"dim", t2.state==="downloading" ? "actively downloading through the tunnel" : t2.state==="stalled" ? "no peers reachable right now" : "torrent state reported by qBittorrent")}</td>
+      <td class="small dim">${esc(host(t2.tracker))}</td>
+      <td class="small">${t2.seeds}/${t2.peers}</td>
+      <td class="small mono">${fmtSpeed(t2.dlspeed)||"—"}</td>
+      <td class="small">${fmtEta(t2.eta)}</td></tr>`).join("") + `</table>`;
+}
 
-  $("screen-meta").textContent = sc.last_run ? "last run " + sc.last_run : "";
-  $("screen-body").innerHTML = sc.recent?.length ? `<table><tr><th>When</th><th>Verdict</th><th>Item</th><th>Reason</th></tr>` +
+function htmlScreening(s) {
+  const sc = s.screening || {};
+  return (sc.recent?.length ? `<table><tr><th>When</th><th>Verdict</th><th>Item</th><th>Reason</th></tr>` +
     sc.recent.map(r => `<tr><td class="small dim mono">${esc(r.ts.slice(5,16))}</td>
-      <td>${badge(r.verdict, r.verdict==="moved"?"ok":r.verdict==="quarantine"?"warn":"dim")}</td>
+      <td>${badge(r.verdict, r.verdict==="moved"?"ok":r.verdict==="quarantine"?"warn":r.verdict==="promoted"?"ok":"dim",
+        r.verdict==="moved" ? "gatekeeper passed this download and moved it to intake"
+        : r.verdict==="quarantine" ? "held in quarantine — never deleted, needs your decision"
+        : r.verdict==="promoted" ? "moved into the library automatically"
+        : r.verdict==="error" ? "the gatekeeper hit an error — check it didn't block the pipeline" : "gatekeeper log event")}</td>
       <td class="trunc">${esc(r.name)}</td><td class="small dim trunc" title="${esc(r.detail)}">${esc(r.detail)}</td></tr>`).join("") + `</table>`
-    : `<div class="empty">No screening activity yet.</div>`;
+    : `<div class="empty">No screening activity yet.</div>`);
+}
 
-  $("quar-meta").textContent = fmtBytes(z.quarantine?.bytes||0);
-  $("quar-body").innerHTML = z.quarantine?.recent?.length ? `<table><tr><th>Item</th><th>Size</th><th>Held</th></tr>` +
-    z.quarantine.recent.map(e => `<tr><td class="trunc" title="${esc(e.name)}">${esc(e.name)}</td>
-      <td class="small">${e.files>1 ? e.files+" files · " : ""}${fmtBytes(e.size)}</td><td class="small dim">${ago(e.mtime)} ago</td></tr>`).join("") + `</table>`
-    : `<div class="empty">Nothing quarantined.</div>`;
+function htmlQuarantine(s) {
+  const zq = s.zones?.quarantine;
+  if (!zq?.recent?.length) return `<div class="empty">Nothing quarantined — nothing needs your decision.</div>`;
+  return `<table><tr><th>Item</th><th>Size</th><th>Held</th><th>Reason — the little report</th><th></th></tr>` +
+    zq.recent.map(e => `<tr>
+      <td class="trunc" title="${esc(e.name)}">${esc(e.name)}</td>
+      <td class="small">${e.files>1 ? e.files+" files · " : ""}${fmtBytes(e.size)}</td>
+      <td class="small dim">${ago(e.mtime)} ago${e.reason_ts ? ` · logged ${esc(e.reason_ts.slice(5,16))}` : ""}</td>
+      <td>${badge(e.reason || "unmatched","warn", e.reason_ts ? `gatekeeper log, ${e.reason_ts}` : "no matching log line in the recent window — see the screening log")}</td>
+      <td><button data-release="${esc(e.name)}" class="act">Release to intake</button></td></tr>`).join("") + `</table>
+    <p class="small dim" style="margin-top:.6rem">Quarantine is a holding cell, not a graveyard: nothing here is ever deleted. <strong>Release to intake</strong> moves the entry back into intake, where ClamAV re-scans it and the trust gates re-run — a genuinely bad file bounces right back here. Leaving it alone is always a valid answer.</p>`;
+}
 
-  const ib = $("intake-body");
-  ib.innerHTML = z.intake?.recent?.length ? `<table><tr><th>File</th><th>Size</th><th>Shelf</th><th>Folder name</th><th></th></tr>` +
+function htmlIntake(s) {
+  const z = s.zones || {};
+  const autoMap = {};
+  (s.intake_status?.auto || []).forEach(a => autoMap[a.name] = a);
+  const scanMap = s.intake_status?.scan || {};
+  const probeMap = s.intake_status?.probes || {};
+  const cfg = s.config || {};
+  const statusCell = e => {
+    const a = autoMap[e.name];
+    const sc = scanMap[e.name];
+    const p = probeMap[e.name];
+    const scan = sc === "clean" ? badge("scanned", "ok", "ClamAV scanned this entry — no malware found; it can promote once other gates pass")
+      : sc === "infected" ? badge("MALWARE", "bad", "malware signature found — moved to quarantine whole, never deleted")
+      : sc === "error" ? badge("scan error", "bad", "the scanner itself failed — fail-closed: nothing promotes until scans work again")
+      : cfg.malware_scan === false ? badge("scan off", "dim", "malware scanning is disabled in config")
+      : badge("scan pending", "warn", "waiting for the ClamAV stage — promotion is paused until scanned clean");
+    const auto = a ? (a.ok === true ? badge("promoted", "ok", "moved into the library — find it on the Shelf")
+      : a.auto_in ? badge("auto in " + Math.ceil(a.auto_in/60) + "m", "ok", "soak timer — will auto-promote when it hits zero (if still scanned-clean, confidently named and trusted)")
+      : badge((a.detail || "").split(";")[0].slice(0, 44), (a.detail || "").includes("held") || (a.detail || "").includes("trust") ? "warn" : "dim",
+        (a.detail || "") || "why auto-promote is skipping this entry — manual Promote always overrides")) : "";
+    const note = p && p.note ? `<br><span class="small dim" style="color:var(--accent-2)">${esc(p.note)}</span>` : "";
+    return scan + " " + auto + note;
+  };
+  const probeCell = e => {
+    const p = probeMap[e.name];
+    if (!p) return `<span class="small dim">probing…</span>`;
+    const q = [p.quality, p.vcodec].filter(Boolean).join(" ") || "?";
+    const aud = (p.audio || []).join(" · ") || "?";
+    const subs = [(p.subs || []).join(" · "), (p.external_subs || []).length ? p.external_subs.length + " external" : ""].filter(Boolean).join(" · ") || "none";
+    return `<span class="mono">${esc(q)}</span><br><span class="small dim">${esc(p.runtime || "?")} · ${esc(aud)}<br>subs: ${esc(subs)}${p.title_tag ? "<br>tag: " + esc(p.title_tag) : ""}</span>`;
+  };
+  if (!z.intake?.recent?.length) return `<div class="empty">Intake is empty.</div>`;
+  return `<table><tr><th>File</th><th>Size</th><th>Quality · tracks</th><th>Status</th><th>Shelf</th><th>Folder name</th><th></th></tr>` +
     z.intake.recent.map((e, i) => {
       const m = e.name.match(/(.+?)\s*\((\d{4})\)/);
       const guessShelf = m ? "movies" : "files";
@@ -588,26 +680,99 @@ function render(s) {
       return `<tr>
         <td class="trunc" title="${esc(e.name)}">${esc(e.name)}</td>
         <td class="small">${fmtBytes(e.size)}</td>
+        <td>${probeCell(e)}</td>
+        <td class="small">${statusCell(e)}</td>
         <td><select id="shelf-${i}" aria-label="Target shelf">${SHELVES.map(sh => `<option ${sh===guessShelf?"selected":""}>${sh}</option>`).join("")}</select></td>
         <td><input id="sub-${i}" aria-label="Folder name" value="${esc(guessSub)}" size="22"></td>
         <td><button data-i="${i}" data-name="${esc(e.name)}" class="promote act primary">Promote</button></td></tr>`;
     }).join("") + `</table>
-    <p class="small dim" style="margin-top:.6rem">Promote moves the file from intake into the library (movies land as <span class="mono">Title (Year)/Title (Year)</span> so Jellyfin matches them). It appears on the Shelf within a minute.</p>`
-    : `<div class="empty">Intake is empty.</div>`;
-  ib.querySelectorAll("button.promote").forEach(b => b.onclick = () => {
-    const i = b.dataset.i;
-    queueCmd({type:"promote", args:{name: b.dataset.name, shelf: $("shelf-"+i).value, sub: $("sub-"+i).value.trim()}}, "Promoting…");
-  });
+    <p class="small dim" style="margin-top:.6rem">Everything mechanical is automatic: ClamAV scan (fail closed), ffprobe of the actual file — quality, runtime, audio and subtitle tracks read from the container, not the filename — and auto-promote when the name is confident and the trust gate passes. Your 30-second review before promoting anything manual: <strong>right film?</strong> (runtime vs expected — a mismatch is the classic wrong-upload tell), <strong>quality acceptable?</strong> (claimed vs probed resolution, codec), <strong>tracks you need?</strong> (audio language, subs — external .srt files ship inside the folder). Rare items are often just low-quality transfers; judge, don’t assume malware.</p>`;
+}
 
-  $("lib-body").innerHTML = (Object.keys(lib.shelves||{}).length ?
+function htmlLibrary(s) {
+  const lib = s.library || {};
+  const sub = s.subs || {};
+  const subsLine = `<p class="small dim" style="margin-top:.7rem">Subtitles: <strong>${(sub.attached || []).length}</strong> attached this run · <strong>${sub.queue ?? 0}</strong> queued for local transcription`
+    + (sub.last_run ? ` · last fetch ${ago(sub.last_run)} ago` : "")
+    + (sub.note ? ` · ${esc(sub.note)}` : "")
+    + ` <button id="subsbtn" class="act">Find subs now</button> <span class="small dim">(opensubtitles.com + napiprojekt → vet → attach; no match → whisper on the workstation)</span></p>`;
+  return `<div class="tbl">` + (Object.keys(lib.shelves||{}).length ?
     `<table><tr><th>Shelf</th><th>Items</th><th>Newest</th></tr>` + Object.entries(lib.shelves).map(([k,v]) =>
       `<tr><td>${badge(k,"dim")}</td><td>${v.items}</td><td class="small dim">${ago(v.newest)} ago</td></tr>`).join("") + `</table>`
     : `<div class="empty">Library empty — promote files from intake to fill shelves.</div>`) +
     (lib.recent?.length ? `<table style="margin-top:.8rem"><tr><th>Shelf</th><th>Recent addition</th><th>Added</th></tr>` +
     lib.recent.map(r => `<tr><td>${badge(r.shelf,"dim")}</td><td class="trunc" title="${esc(r.name)}">${esc(r.name)}</td>
-      <td class="small dim">${ago(r.mtime)} ago</td></tr>`).join("") + `</table>` : "");
+      <td class="small dim">${ago(r.mtime)} ago</td></tr>`).join("") + `</table>` : "") + `</div>` + subsLine;
+}
 
-  $("updated").textContent = "Sampled " + ago(s.generated_at) + " ago · zones: wild → gatekeeper → intake → library (read-only to Jellyfin)";
+function htmlWishlist(s) {
+  const wl = s.wishlist || {};
+  const items = wl.items || [];
+  const text = items.map(i => i.text).join("\n");
+  const pillFor = st => ({"wanted":"dim","no seeds":"warn","queued":"ok","in library":"ok","failed":"bad"}[st] || "dim");
+  const tipFor = st => ({"wanted":"waiting for the next search round","no seeds":"found name matches but nothing seeded enough yet — retried every round",
+    "queued":"best magnet queued in qBittorrent, downloading through the tunnel",
+    "in library":"shelved — done!","failed":"gave up after several rounds — check the spelling, or try a different year"}[st] || "");
+  return `<div class="card">
+    <h2>Your list — one rough title per line <span class="small dim">year optional, spelling approximate</span></h2>
+    <textarea id="wish-text" rows="6" spellcheck="false" style="width:100%;resize:vertical;font-family:var(--mono);font-size:13px;padding:.55rem;border:1.5px solid var(--border);border-radius:10px;background:var(--bg);color:var(--text)">${esc(text)}</textarea>
+    <div style="margin-top:.6rem;display:flex;gap:.6rem;align-items:center;flex-wrap:wrap">
+      <button id="wish-save" class="act primary">Save list &amp; start hunting</button>
+      <span class="small dim">Each line is searched on torrents-csv; the best seeded magnet wins (prefers 1080p, sane size, year match) and is queued in qBittorrent through the VPN. Already-owned titles are skipped. Last hunt: ${wl.last_run ? ago(wl.last_run) + " ago" : "pending"} · every ${wl.every_minutes || 20} min.</span>
+    </div>
+  </div>` + (items.length ? `<table style="margin-top:.8rem"><tr><th>Title</th><th>Status</th><th>Detail</th><th>Added</th></tr>` +
+    items.map(i => `<tr><td class="trunc" title="${esc(i.text)}">${esc(i.text)}</td>
+      <td>${badge(i.status || "wanted", pillFor(i.status), tipFor(i.status))}</td>
+      <td class="small dim trunc" title="${esc(i.detail || "")}">${esc(i.detail || "")}</td>
+      <td class="small dim">${i.ts ? ago(i.ts) + " ago" : ""}</td></tr>`).join("") + `</table>`
+    : `<div class="empty">List is empty — type the movies you want above.</div>`);
+}
+
+const STAGES = {
+  server: {title: "Server status", body: htmlServer,
+    foot: "Runs as bc's cron on the docker VM — the exporter writes state.json every tick; nothing here needs root."},
+  dl: {title: "Downloads — through the tunnel", body: htmlDownloads,
+    foot: "qBittorrent lives inside gluetun's network namespace: no interface can bypass the VPN. Completed downloads land in the wild zone; the gatekeeper takes over from there."},
+  gate: {title: "Screening — gatekeeper verdicts", body: htmlScreening,
+    foot: "wild zone → gatekeeper → intake. Verdicts come from ~/stacks/torrents/logs/gatekeeper.log on the VM."},
+  quar: {title: "Quarantine — held, never deleted", body: htmlQuarantine,
+    foot: "Nothing here is ever auto-deleted. Release sends an entry back to intake for a fresh ClamAV scan; if it's genuinely bad it lands right back here."},
+  intake: {title: "Intake — pending promote to library", body: htmlIntake,
+    foot: "Movies land as Title (Year)/Title (Year) so Jellyfin matches them. Manual Promote always overrides the auto gates."},
+  lib: {title: "Output zone — library shelves", body: htmlLibrary,
+    foot: "Jellyfin reads this read-only at 192.168.0.222:8096 · shelf UI at :8080."},
+  wish: {title: "Wishlist — rough titles in, media out", body: htmlWishlist,
+    foot: "One search round every 20 min, two titles per round. A pick is queued in qBittorrent through the tunnel; the normal gates (gatekeeper → ClamAV → trust → probe) take over from there."},
+};
+let currentStage = null;
+function renderStage() {
+  const st = STAGES[currentStage];
+  if (!st || !$("stage-dialog").open) return;
+  $("stage-body").innerHTML = lastSnapshot ? st.body(lastSnapshot) : `<div class="empty">No sample yet…</div>`;
+  if (currentStage === "intake") {
+    $("stage-body").querySelectorAll("button.promote").forEach(b => b.onclick = () => {
+      const i = b.dataset.i;
+      queueCmd({type:"promote", args:{name: b.dataset.name, shelf: $("shelf-"+i).value, sub: $("sub-"+i).value.trim()}}, "Promoting…");
+    });
+  }
+  if (currentStage === "wish") {
+    const save = $("wish-save");
+    if (save) save.onclick = () => queueCmd({type:"wishlist", args:{list: $("wish-text").value}}, "Wishlist saved — the hunt starts on the next tick (≤1 min)…");
+  }
+}
+function openStage(key) {
+  const st = STAGES[key];
+  if (!st) return;
+  currentStage = key;
+  $("stage-title").textContent = st.title;
+  $("stage-foot").textContent = st.foot || "";
+  renderStage();
+  $("stage-dialog").showModal();
+}
+
+function render(s) {
+  $("banners").innerHTML = flags(s).map(([c, m]) => `<div class="banner ${c}">${icon(c === "red" ? "down" : "waiting")}<span><strong>${c === "red" ? "Problem." : "Heads up."}</strong> ${esc(m)}</span></div>`).join("");
+  renderStatusline(s);
 }
 
 async function queueCmd(cmd, msg) {
@@ -627,19 +792,22 @@ async function queueCmd(cmd, msg) {
       if (!rr.ok) continue;
       const res = await rr.json();
       toast((res.ok ? "✓ " : "✗ ") + (res.detail || "done"), res.ok);
-      if (cmd.type === "leaktest") refresh();
+      if (cmd.type === "leaktest" || cmd.type === "release" || cmd.type === "promote") refresh();
       return;
     } catch { /* result not there yet */ }
   }
   toast("No result after 2 minutes — check the pipeline log on the VM.", false);
 }
 
-/* tapping a station opens the text details at its table */
-$("flow").addEventListener("click", e => {
-  const a = e.target.closest("a[data-jump]"); if (!a) return;
-  e.preventDefault();
-  $("textview").open = true;
-  requestAnimationFrame(() => $(a.dataset.jump)?.scrollIntoView({behavior: reduced.matches ? "auto" : "smooth", block: "start"}));
+/* tapping a station (or the status strip) opens that section in a big modal */
+document.addEventListener("click", e => {
+  const t = e.target;
+  const st = t.closest?.("[data-stage]");
+  if (st) { openStage(st.dataset.stage); return; }
+  if (t.id === "leakbtn") { queueCmd({type:"leaktest"}, "Leak test queued — takes ~30s"); return; }
+  if (t.id === "subsbtn") { queueCmd({type:"subs"}, "Subtitle fetch queued — hashing + provider search, a minute or two"); return; }
+  const rel = t.closest?.("[data-release]");
+  if (rel) queueCmd({type:"release", args:{name: rel.dataset.release}}, "Releasing to intake for a fresh ClamAV scan…");
 });
 
 let lastSnapshot = null, renderedStamp = null, refreshing = false;
@@ -658,8 +826,11 @@ async function refresh() {
     if (!Number.isFinite(s?.generated_at) || s.generated_at <= 0) throw Error("Invalid sample");
     lastSnapshot = s;
     updateFlow(s, false);
-    const editing = document.activeElement?.matches("#intake-body input, #intake-body select");
-    if ((s.generated_at !== renderedStamp || DEMO) && !editing) { render(s); renderedStamp = s.generated_at; }
+    const editing = document.activeElement?.matches("#stage-body input, #stage-body select");
+    if ((s.generated_at !== renderedStamp || DEMO) && !editing) {
+      render(s); renderedStamp = s.generated_at;
+      renderStage();
+    }
   } catch (e) {
     if (lastSnapshot) updateFlow(lastSnapshot, true);
     renderedStamp = null;
@@ -667,9 +838,68 @@ async function refresh() {
   } finally { refreshing = false; }
 }
 if (/ShellPhone\//.test(navigator.userAgent)) document.querySelector("[data-library-tools]")?.removeAttribute("hidden");
+const helpDlg = $("help-dialog");
+document.querySelector("[data-help]")?.addEventListener("click", () => helpDlg.showModal());
+helpDlg.querySelector("[data-close]").onclick = () => helpDlg.close();
+helpDlg.addEventListener("click", e => { if (e.target === helpDlg) helpDlg.close(); });
+$("stage-close").onclick = () => { currentStage = null; $("stage-dialog").close(); };
+$("stage-dialog").addEventListener("close", () => { currentStage = null; });
+$("stage-dialog").addEventListener("click", e => { if (e.target === $("stage-dialog")) $("stage-dialog").close(); });
 layoutWires();
 refresh();
 setInterval(refresh, 10000);
 </script>
+<dialog id="help-dialog" style="max-width:860px;width:92vw;max-height:85vh;overflow:auto;padding:1.4rem 1.5rem;border:none;border-radius:20px;background:var(--surface);color:var(--text);box-shadow:var(--shadow)">
+  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:1rem">
+    <h2 style="font-size:20px;letter-spacing:-.02em">How to read this page</h2>
+    <button class="act" data-close style="flex:none">Close</button>
+  </div>
+  <h3 style="margin-top:1.1rem">The pills</h3>
+  <p class="small dim" style="margin-top:.3rem">Every pill has a tooltip on hover. The full dictionary:</p>
+  <table style="margin-top:.5rem"><tr><th>Pill</th><th>What it means</th></tr>
+    <tr><td>scanned</td><td class="small dim">ClamAV scanned this entry — no malware found. It may promote once the other gates pass.</td></tr>
+    <tr><td>scan pending</td><td class="small dim">Waiting for the ClamAV stage. Promotion is paused (fail closed).</td></tr>
+    <tr><td>MALWARE</td><td class="small dim">Signature match — moved to quarantine whole. Never deleted.</td></tr>
+    <tr><td>scan error</td><td class="small dim">The scanner itself failed. Nothing promotes until it works again.</td></tr>
+    <tr><td>promoted</td><td class="small dim">Entry moved into the library — auto (clean + confident name + trust) or your manual click.</td></tr>
+    <tr><td>auto in Xm</td><td class="small dim">Soak timer. At zero it promotes if still clean, confidently named, and trusted.</td></tr>
+    <tr><td>held by trust gate / held: …</td><td class="small dim">Why auto-promote is skipping this entry. Manual Promote always overrides.</td></tr>
+    <tr><td>moved</td><td class="small dim">Gatekeeper passed the download: complete zone → intake.</td></tr>
+    <tr><td>quarantine</td><td class="small dim">Gatekeeper or scanner held it — needs your decision, never auto-deleted.</td></tr>
+  </table>
+  <p class="small dim" style="margin-top:.5rem">The orange wires between stages animate only when something actually moved in the <strong>last 5 minutes</strong>; the “in 24 h” counts stay as context. The download wire also animates on live transfer speed.</p>
+
+  <h3 style="margin-top:1.3rem">Adding to the pipeline</h3>
+  <p class="small dim" style="margin-top:.3rem"><strong>Torrents:</strong> drop <span class="mono">.torrent</span> or <span class="mono">.magnet</span> files into <span class="mono">/srv/media/torrents/watch</span> on the VM — qBittorrent picks them up within a minute and downloads through the VPN. (Or add magnets by hand in the qBittorrent WebUI at <span class="mono">192.168.0.222:8085</span> from your LAN.) Completed downloads land in the wild zone; the gatekeeper takes over from there.</p>
+  <p class="small dim" style="margin-top:.4rem"><strong>Direct files</strong> (archive.org, ripped discs, anything non-torrent): <span class="mono">scp file bc@192.168.0.222:/srv/media/intake/</span> named <span class="mono">Title (Year).ext</span>. ClamAV scans it, ffprobe reads the real quality, and auto-promote shelves a confident name — or one click on the Intake card decides it yourself. Whatever you add travels the same gates: wild zone → gatekeeper → intake → ClamAV → library.</p>
+  <p class="small dim" style="margin-top:.4rem"><strong>Subtitles:</strong> automatic for everything in the library — “Find subs now” on the Library card forces a fetch round.</p>
+
+  <h3 style="margin-top:1.3rem">Subtitles pipeline</h3>
+  <p class="small dim" style="margin-top:.3rem">Every library video without subtitles gets a staged symlink; the fetcher (opensubtitles.com with your API key + napiprojekt keyless) downloads candidates into <span class="mono">intake-subs/staging</span>. Each candidate is ClamAV-scanned and structure-checked (real SRT cues, monotonic timestamps, sane size, no binary junk) before it attaches as <span class="mono">Movie.&lt;lang&gt;.srt</span> next to the video. Failures go to <span class="mono">intake-subs/quarantine</span> — never deleted. Videos that come up empty are queued for local transcription: the workstation agent (scripts/transcriber-agent.py) extracts 16 kHz audio, runs faster-whisper locally (CPU int8 or GPU float16), and drops the .srt into the same vet path. Nothing skips quarantine.</p>
+
+  <h3 style="margin-top:1.3rem">What local transcription costs</h3>
+  <p class="small dim" style="margin-top:.3rem">Unit: <strong>1MV = one month of eating vegan ≈ 87–90 kg CO₂e</strong> (diet greenhouse gases, Scarborough et al. 2014 — vegan ≈ 2.9 kg CO₂e/day). All figures are rough order-of-magnitude estimates; local electricity prices assumed at $0.15–0.30/kWh, US-average grid at ≈ 0.37 kg CO₂e/kWh.</p>
+  <table style="margin-top:.5rem"><tr><th>Job</th><th>Energy</th><th>Carbon</th><th>$</th></tr>
+    <tr><td class="small">Transcribe a 2 h movie — CPU (4-core laptop)</td><td class="small dim">0.1–0.2 kWh (~1–2 h compute)</td><td class="small dim">≈ 0.0005–0.001 MV</td><td class="small dim">$0.02–0.06</td></tr>
+    <tr><td class="small">Transcribe a 2 h movie — GPU (RTX-class)</td><td class="small dim">0.04–0.07 kWh (~6–12 min)</td><td class="small dim">≈ 0.0002–0.0003 MV</td><td class="small dim">≈ $0.01</td></tr>
+    <tr><td class="small">Same via cloud whisper API</td><td class="small dim">datacenter-side, similar order</td><td class="small dim">same order</td><td class="small dim">$0.72 — ~40× local</td></tr>
+    <tr><td class="small">Heavy month: 40 movies + 100 h podcasts</td><td class="small dim">2–3 kWh</td><td class="small dim">≈ 0.01 MV</td><td class="small dim">$0.30–0.90</td></tr>
+  </table>
+  <h4 style="margin-top:1rem">Ratios for perspective (1MV = 90 kg CO₂e)</h4>
+  <table style="margin-top:.4rem"><tr><th>Activity</th><th>In MV units</th></tr>
+    <tr><td class="small">Vegan diet month (definition)</td><td class="small dim">1 MV</td></tr>
+    <tr><td class="small">Vegetarian / medium-meat / heavy-meat diet month</td><td class="small dim">≈ 1.3 / 1.9 / 2.4 MV</td></tr>
+    <tr><td class="small">Strictly “local only” version of the same diet</td><td class="small dim">≈ 0.85–0.9 of it — food transport is only ~10% of food emissions</td></tr>
+    <tr><td class="small">Return transatlantic flight, economy</td><td class="small dim">≈ 11 MV (≈ 20+ counting radiative forcing)</td></tr>
+    <tr><td class="small">Driving an average US car</td><td class="small dim">1 MV ≈ 225 miles ≈ one week of average US driving</td></tr>
+    <tr><td class="small">Driving the same distance, EV on US grid</td><td class="small dim">1 MV ≈ 600–750 miles</td></tr>
+    <tr><td class="small">Cycling (extra food energy)</td><td class="small dim">1 MV ≈ 3,600 km cycled — driving those km ≈ 25 MV, so ~10× less per km</td></tr>
+    <tr><td class="small">1 hour of HD streaming</td><td class="small dim">≈ 0.0006–0.001 MV (grid-dependent)</td></tr>
+  </table>
+  <p class="small dim" style="margin-top:.5rem">So: transcribing your whole library costs roughly <strong>a minute of one transatlantic flight</strong> in carbon, and less than a coffee in electricity. The carbon you spent getting the movie is the download; the transcript is a rounding error.</p>
+
+  <h3 style="margin-top:1.3rem">Auto ad removal — feasibility</h3>
+  <p class="small dim" style="margin-top:.3rem">Yes, and it reuses this pipeline: whisper transcript → local LLM (gemma) marks ad spans with timestamps → ffmpeg cuts (stream-copy segments, re-encode only at cut edges). Strong on podcast ads (formulaic language), decent on broadcast TV bumps, unnecessary for movie torrents. Cost per podcast episode ≈ transcript (0.0001–0.0003 MV) + one LLM pass (~+0.0001 MV) ≈ a cent. Not built yet — podcast-first when you want it.</p>
+</dialog>
 </body>
 </html>
