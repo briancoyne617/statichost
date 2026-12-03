@@ -805,19 +805,76 @@ function htmlIntake(s) {
 }
 
 function htmlLibrary(s) {
-  const lib = s.library || {};
+  const inv = s.library?.inv || [];
+  const jf = s.jf || {reachable:false, sessions:[], note:""};
   const sub = s.subs || {};
+  const sessions = jf.sessions || [];
   const subsLine = `<p class="small dim" style="margin-top:.7rem">Subtitles: <strong>${(sub.attached || []).length}</strong> attached this run · <strong>${sub.queue ?? 0}</strong> queued for local transcription`
     + (sub.last_run ? ` · last fetch ${ago(sub.last_run)} ago` : "")
     + (sub.note ? ` · ${esc(sub.note)}` : "")
     + ` <button id="subsbtn" class="act">Find subs now</button> <span class="small dim">(opensubtitles.com + napiprojekt → vet → attach; no match → whisper on the workstation)</span></p>`;
-  return `<div class="tbl">` + (Object.keys(lib.shelves||{}).length ?
-    `<table><tr><th>Shelf</th><th>Items</th><th>Newest</th></tr>` + Object.entries(lib.shelves).map(([k,v]) =>
-      `<tr><td>${badge(k,"dim")}</td><td>${v.items}</td><td class="small dim">${ago(v.newest)} ago</td></tr>`).join("") + `</table>`
-    : `<div class="empty">Library empty — promote files from intake to fill shelves.</div>`) +
-    (lib.recent?.length ? `<table style="margin-top:.8rem"><tr><th>Shelf</th><th>Recent addition</th><th>Added</th></tr>` +
-    lib.recent.map(r => `<tr><td>${badge(r.shelf,"dim")}</td><td class="trunc" title="${esc(r.name)}">${esc(r.name)}</td>
-      <td class="small dim">${ago(r.mtime)} ago</td></tr>`).join("") + `</table>` : "") + `</div>` + subsLine;
+  const ha = `HTTP://192.168.0.222:8088/raw/_pipeline/library.json`;
+  const haBlock = `<details class="card" style="margin-top:.8rem">
+    <summary class="small" style="cursor:pointer"><strong>Home Assistant</strong> — how to expose this library</summary>
+    <div class="small dim" style="margin-top:.6rem">
+      <p><strong>Full browse &amp; play inside HA:</strong> Settings → Devices &amp; Services → Add Integration → <strong>Jellyfin</strong>, host <span class="mono">192.168.0.222:8096</span>, your Jellyfin login. Every shelf then appears in HA media players and automations (e.g. “play X on the living-room speaker”).</p>
+      <p><strong>Automations on the inventory itself</strong> (new-item alerts, counts, dashboard cards): point a REST sensor at the machine-readable feed:</p>
+      <pre class="mono" style="background:var(--code-background);padding:.6rem;border-radius:8px;white-space:pre-wrap"># configuration.yaml
+rest:
+  - name: media_library
+    resource: ${ha}
+    scan_interval: 300
+    json_attributes: [items]
+    value_template: "OK ({{ (value_json.items | length) }} items)"
+template:
+  - sensor:
+      - name: "Media library latest"
+        state: >-
+          {{ (state_attr('sensor.media_library','items')
+             | sort(attribute='mtime', reverse=true) | first).title }}</pre>
+      <p>The feed refreshes every exporter tick; each item carries a stable <span class="mono">slug</span>, shelf, size, added-time, subs count and watched flag.</p>
+    </div>
+  </details>`;
+  const jfNote = jf.reachable ? "" :
+    `<div class="banner amber" style="margin:.8rem 0 0"><span><strong>Heads up.</strong> Jellyfin actions (play/open/watched) are off: ${esc(jf.note || "unreachable")}. Search, trash-clearing and the inventory still work — fix jellyfin-admin.txt to light the rest up.</span></div>`;
+  return `<div class="card">
+    <h2>Browse the shelves <span class="small dim">${inv.length} entries across ${new Set(inv.map(e=>e.shelf)).size} shelves</span></h2>
+    <div style="display:flex;gap:.7rem;align-items:center;flex-wrap:wrap;margin-top:.4rem">
+      <input id="lib-search" placeholder="Search titles…" value="${esc(window.__libQuery || "")}" style="flex:1;min-width:180px;padding:.5rem .7rem;border:1.5px solid var(--border);border-radius:10px;background:var(--surface);color:var(--text)">
+      <select id="jf-session" title="Which device receives playback">
+        <option value="">${sessions.length ? "pick a device…" : "no active Jellyfin devices"}</option>
+        ${sessions.map(sn => `<option value="${esc(sn.id)}" ${window.__jfSession === sn.id ? "selected" : ""}>${esc(sn.device)}${sn.user ? " · " + esc(sn.user) : ""}</option>`).join("")}
+      </select>
+      <button class="act" data-random title="Play a random unwatched video on the chosen device">Surprise me</button>
+      <button class="act" data-rescan title="Ask Jellyfin to rescan the library folders">Rescan Jellyfin</button>
+    </div>
+    ${jfNote}
+    <div id="lib-rows" style="margin-top:.8rem">${libRowsHTML(inv, window.__libQuery || "")}</div>
+  </div>` + subsLine + haBlock;
+}
+
+function libRowsHTML(inv, q) {
+  const JF_URL = "http://192.168.0.222:8096";
+  const rows = inv.filter(e => !q || (e.title + " " + e.shelf).toLowerCase().includes(q.toLowerCase()));
+  if (!inv.length) return `<div class="empty">Library empty — promote files from intake to fill shelves.</div>`;
+  if (!rows.length) return `<div class="empty">Nothing matches “${esc(q)}”.</div>`;
+  return `<table><tr><th>Title</th><th>Shelf</th><th>Contents</th><th>Added</th><th>Subs</th><th>Watched</th><th></th></tr>` +
+    rows.map(e => {
+      const imdb = ["movies","tv"].includes(e.shelf);
+      return `<tr>
+      <td class="trunc" title="${esc(e.rel)}">${esc(e.title)}</td>
+      <td>${badge(e.shelf,"dim", "library shelf: " + e.shelf)}</td>
+      <td class="small dim">${e.files} file${e.files>1?"s":""} · ${fmtBytes(e.size)}${e.files>1?"":e.video_rel?" · video":""}</td>
+      <td class="small dim">${ago(e.mtime)} ago</td>
+      <td>${e.subs > 0 ? badge(e.subs + " subs","ok","external subtitle files ship inside this entry") : e.video_rel ? badge("no subs","warn","no external subtitles — queued videos get transcribed locally when no fetch hits") : badge("—","dim","not a video entry")}</td>
+      <td>${e.played === true ? badge("watched","dim","Jellyfin says this was played to the end") : e.jf ? badge("unwatched","ok","not played in Jellyfin yet") : badge("—","dim","not in Jellyfin")}</td>
+      <td style="white-space:nowrap">
+        ${e.jf ? `<button class="act" data-play="${esc(e.jf)}" title="Play on the device chosen above${window.__jfSession ? "" : " — none selected yet"}">Play ▸</button>
+        <a class="act" href="${JF_URL}/web/index.html#!/details?id=${esc(e.jf)}" target="_blank" rel="noopener" title="Open this item in the Jellyfin web app">Jellyfin ↗</a>` : ""}
+        ${imdb ? `<a class="act" href="https://www.imdb.com/find/?q=${encodeURIComponent(e.title)}" target="_blank" rel="noopener" title="Look it up on IMDb">imdb ↗</a>` : ""}
+        <button class="act" data-clear="library" data-shelf="${esc(e.shelf)}" data-name="${esc(e.title)}" title="Move this entry to trash (/srv/media/torrents/trash — kept on disk) and rescan Jellyfin">Clear</button>
+      </td></tr>`;
+    }).join("") + `</table>`;
 }
 
 function htmlWishlist(s) {
@@ -854,8 +911,8 @@ const STAGES = {
     foot: "Nothing here is ever auto-deleted. Release sends an entry back to intake for a fresh ClamAV scan; if it's genuinely bad it lands right back here."},
   intake: {title: "Intake — pending promote to library", body: htmlIntake,
     foot: "Movies land as Title (Year)/Title (Year) so Jellyfin matches them. Manual Promote always overrides the auto gates."},
-  lib: {title: "Output zone — library shelves", body: htmlLibrary,
-    foot: "Jellyfin reads this read-only at 192.168.0.222:8096 · shelf UI at :8080."},
+  lib: {title: "Library — search it, play it, expose it", body: htmlLibrary,
+    foot: "Searchable inventory of every shelf. Pick a device, then Play sends it there via Jellyfin remote control; Surprise me rolls a random unwatched video; Clear moves an entry to trash (kept on disk) and rescans. Home Assistant setup lives at the bottom of the modal — full browse/play via HA's Jellyfin integration, or a REST sensor on the machine-readable feed at /raw/_pipeline/library.json. Esc or Close dismisses."},
   wish: {title: "To-download list — rough titles in, media out", body: htmlWishlist,
     foot: "One hunt round every 20 min, two titles per round. Prefix a line with tv:, book:, game:, music: or audiobook: to tune size and quality preferences — plain lines are movies. A pick is queued in qBittorrent through the tunnel; the normal gates (gatekeeper → ClamAV → trust → probe) take over from there. Esc or Close dismisses."},
 };
@@ -873,6 +930,14 @@ function renderStage() {
   if (currentStage === "wish") {
     const save = $("wish-save");
     if (save) save.onclick = () => queueCmd({type:"wishlist", args:{list: $("wish-text").value}}, "Wishlist saved — the hunt starts on the next tick (≤1 min)…");
+  }
+  if (currentStage === "lib") {
+    const search = $("lib-search"), sel = $("jf-session");
+    if (search) search.addEventListener("input", () => {
+      window.__libQuery = search.value;
+      const rows = $("lib-rows"); if (rows && lastSnapshot) rows.innerHTML = libRowsHTML(lastSnapshot.library?.inv || [], search.value);
+    });
+    if (sel) sel.addEventListener("change", () => { window.__jfSession = sel.value; });
   }
 }
 function openStage(key) {
@@ -925,9 +990,20 @@ document.addEventListener("click", e => {
   const rel = t.closest?.("[data-release]");
   if (rel) queueCmd({type:"release", args:{name: rel.dataset.release}}, "Releasing to intake for a fresh ClamAV scan…");
   const clr = t.closest?.("[data-clear]");
-  if (clr) queueCmd({type:"discard", args:{zone: clr.dataset.clear, name: clr.dataset.name}}, "Moving to trash — kept on disk, nothing deleted…");
+  if (clr) {
+    if (clr.dataset.clear === "library")
+      queueCmd({type:"library", args:{clear:true, shelf: clr.dataset.shelf, name: clr.dataset.name}}, "Moving to trash — kept on disk, Jellyfin rescan queued…");
+    else
+      queueCmd({type:"discard", args:{zone: clr.dataset.clear, name: clr.dataset.name}}, "Moving to trash — kept on disk, nothing deleted…");
+    return;
+  }
   const drop = t.closest?.("[data-drop]");
   if (drop) queueCmd({type:"discard", args:{torrent: drop.dataset.drop}}, "Removing from qBittorrent (partials deleted)…");
+  const ply = t.closest?.("[data-play]");
+  if (ply) queueCmd({type:"library", args:{play: ply.dataset.play, session: window.__jfSession || ""}}, window.__jfSession ? "Sending to the device…" : "No device chosen — pick one at the top of the library modal…");
+  const rnd = t.closest?.("[data-random]");
+  if (rnd) queueCmd({type:"library", args:{random:true, session: window.__jfSession || ""}}, "Rolling the dice…");
+  if (t.closest?.("[data-rescan]")) { queueCmd({type:"library", args:{rescan:true}}, "Asking Jellyfin to rescan the library…"); return; }
 });
 
 let lastSnapshot = null, renderedStamp = null, refreshing = false;
