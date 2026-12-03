@@ -373,7 +373,8 @@ input,select{background:var(--surface);color:var(--text);border:1.5px solid var(
   <p class="small dim" style="margin-top:.5rem">The orange wires between stages animate only when something actually moved in the <strong>last 5 minutes</strong>; the “in 24 h” counts stay as context. The download wire also animates on live transfer speed.</p>
 
   <h3 style="margin-top:1.3rem">Adding to the pipeline</h3>
-  <p class="small dim" style="margin-top:.4rem"><strong>Torrents:</strong> the easy way is the <strong>To-download list</strong> (the strip above the pipeline): type rough titles, hit save, and the pipeline hunts each one down — searches torrents-csv, picks the best seeded magnet (1080p-leaning), queues it in qBittorrent through the VPN. Alternatively drop <span class="mono">.torrent</span>/<span class="mono">.magnet</span> files into <span class="mono">/srv/media/torrents/watch</span>, or add magnets by hand in the qBittorrent WebUI at <span class="mono">192.168.0.222:8085</span> from your LAN. Completed downloads land in the wild zone; the gatekeeper takes over from there.</p>
+  <p class="small dim" style="margin-top:.4rem"><strong>Torrents:</strong> the easy way is the <strong>To-download list</strong> (the strip above the pipeline): type rough titles, hit save, and the pipeline hunts each one down — searches torrents-csv, picks the best seeded candidate (size window and quality biases follow the type), queues it in qBittorrent through the VPN. Prefix lines to tune the hunt: <span class="mono">tv:</span> <span class="mono">book:</span> <span class="mono">game:</span> <span class="mono">music:</span> <span class="mono">audiobook:</span> — plain lines are movies. Books land on the books shelf if named “Author - Title”; anything unusual is held in intake for you to place. Alternatively drop <span class="mono">.torrent</span>/<span class="mono">.magnet</span> files into <span class="mono">/srv/media/torrents/watch</span>, or add magnets by hand in the qBittorrent WebUI at <span class="mono">192.168.0.222:8085</span> from your LAN. Completed downloads land in the wild zone; the gatekeeper takes over from there, and finished torrent entries clear themselves from the downloads view automatically.</p>
+  <p class="small dim" style="margin-top:.3rem"><strong>Clearing stages:</strong> every stage can be tidied from its modal. Downloads: <strong>Remove</strong> drops a qBittorrent entry (partials deleted). Intake and quarantine: <strong>Clear</strong> moves the entry to trash at <span class="mono">/srv/media/torrents/trash</span> — kept on disk, never deleted outright, so mistakes are recoverable. Handed-off entries also clean up on their own each tick.</p>
   <p class="small dim" style="margin-top:.4rem"><strong>Direct files</strong> (archive.org, ripped discs, anything non-torrent): <span class="mono">scp file bc@192.168.0.222:/srv/media/intake/</span> named <span class="mono">Title (Year).ext</span>. ClamAV scans it, ffprobe reads the real quality, and auto-promote shelves a confident name — or one click on the Intake card decides it yourself. Whatever you add travels the same gates: wild zone → gatekeeper → intake → ClamAV → library.</p>
   <p class="small dim" style="margin-top:.4rem"><strong>Subtitles:</strong> automatic for everything in the library — “Find subs now” on the Library card forces a fetch round.</p>
 
@@ -714,16 +715,18 @@ function htmlDownloads(s) {
       q.auth === "pending" ? "WebUI unreachable (is the stack up?)" : "unreachable";
     return `<div class="empty">qBittorrent offline — ${esc(why)}.</div>`;
   }
-  if (!q.torrents?.length) return `<div class="empty">No torrents queued. Add some by dropping .torrent or .magnet files into /srv/media/torrents/watch on the VM.</div>`;
-  return `<table><tr><th>File</th><th>Progress</th><th>State</th><th>From</th><th>Seeds/Peers</th><th>Speed</th><th>ETA</th></tr>` +
+  if (!q.torrents?.length) return `<div class="empty">No torrents queued. Easiest: the To-download list above — type rough titles and the pipeline hunts them. Or drop .torrent/.magnet files into /srv/media/torrents/watch.</div>`;
+  return `<table><tr><th>File</th><th>Progress</th><th>State</th><th>From</th><th>Seeds/Peers</th><th>Speed</th><th>ETA</th><th></th></tr>` +
     q.torrents.map(t2 => `<tr>
       <td class="trunc" title="${esc(t2.name)}">${esc(t2.name)}</td>
       <td><div style="display:flex;gap:8px;align-items:center"><div class="bar"><i class="${t2.progress>=1?"done":""}" style="width:${Math.round(t2.progress*100)}%"></i></div><span class="small dim">${Math.round(t2.progress*100)}%</span></div></td>
-      <td>${badge(t2.state, t2.state==="downloading"?"ok":t2.state==="stalled"?"warn":"dim", t2.state==="downloading" ? "actively downloading through the tunnel" : t2.state==="stalled" ? "no peers reachable right now" : "torrent state reported by qBittorrent")}</td>
+      <td>${badge(t2.state, t2.state==="downloading"?"ok":t2.state==="stalled"?"warn":"dim", t2.state==="downloading" ? "actively downloading through the tunnel" : t2.state==="stalled" ? "no peers reachable right now" : t2.state==="missingFiles" ? "files already handed off to the gates — this entry clears itself within a minute" : "torrent state reported by qBittorrent")}</td>
       <td class="small dim">${esc(host(t2.tracker))}</td>
       <td class="small">${t2.seeds}/${t2.peers}</td>
       <td class="small mono">${fmtSpeed(t2.dlspeed)||"—"}</td>
-      <td class="small">${fmtEta(t2.eta)}</td></tr>`).join("") + `</table>`;
+      <td class="small">${fmtEta(t2.eta)}</td>
+      <td><button class="act" data-drop="${esc(t2.hash||"")}" title="Remove this entry from qBittorrent now — any partial files on disk are deleted too">Remove</button></td></tr>`).join("") + `</table>
+    <p class="small dim" style="margin-top:.6rem">Finished entries remove themselves automatically once the gatekeeper takes the files (cleanup as we go — nothing lingers). <strong>Remove</strong> clears a stuck one by hand; its partial files on disk go too.</p>`;
 }
 
 function htmlScreening(s) {
@@ -748,8 +751,8 @@ function htmlQuarantine(s) {
       <td class="small">${e.files>1 ? e.files+" files · " : ""}${fmtBytes(e.size)}</td>
       <td class="small dim">${ago(e.mtime)} ago${e.reason_ts ? ` · logged ${esc(e.reason_ts.slice(5,16))}` : ""}</td>
       <td>${badge(e.reason || "unmatched","warn", e.reason_ts ? `gatekeeper log, ${e.reason_ts}` : "no matching log line in the recent window — see the screening log")}</td>
-      <td><button data-release="${esc(e.name)}" class="act">Release to intake</button></td></tr>`).join("") + `</table>
-    <p class="small dim" style="margin-top:.6rem">Quarantine is a holding cell, not a graveyard: nothing here is ever deleted. <strong>Release to intake</strong> moves the entry back into intake, where ClamAV re-scans it and the trust gates re-run — a genuinely bad file bounces right back here. Leaving it alone is always a valid answer.</p>`;
+      <td><button data-release="${esc(e.name)}" class="act">Release to intake</button> <button class="act" data-clear="quarantine" data-name="${esc(e.name)}" title="Move this entry to trash — kept on disk at /srv/media/torrents/trash, never deleted outright">Clear</button></td></tr>`).join("") + `</table>
+    <p class="small dim" style="margin-top:.6rem">Quarantine is a holding cell, not a graveyard: nothing here is ever deleted. <strong>Release to intake</strong> moves the entry back into intake, where ClamAV re-scans it and the trust gates re-run — a genuinely bad file bounces right back here. <strong>Clear</strong> is for “this is junk, I just want it out of the way”: it moves the entry to trash on disk, still recoverable. Leaving it alone is always a valid answer.</p>`;
 }
 
 function htmlIntake(s) {
@@ -796,7 +799,7 @@ function htmlIntake(s) {
         <td class="small">${statusCell(e)}</td>
         <td><select id="shelf-${i}" aria-label="Target shelf">${SHELVES.map(sh => `<option ${sh===guessShelf?"selected":""}>${sh}</option>`).join("")}</select></td>
         <td><input id="sub-${i}" aria-label="Folder name" value="${esc(guessSub)}" size="22"></td>
-        <td><button data-i="${i}" data-name="${esc(e.name)}" class="promote act primary">Promote</button></td></tr>`;
+        <td><button data-i="${i}" data-name="${esc(e.name)}" class="promote act primary">Promote</button> <button class="act" data-clear="intake" data-name="${esc(e.name)}" title="Not what you wanted? Move it to trash (/srv/media/torrents/trash — kept on disk, nothing deleted)">Clear</button></td></tr>`;
     }).join("") + `</table>
     <p class="small dim" style="margin-top:.6rem">Everything mechanical is automatic: ClamAV scan (fail closed), ffprobe of the actual file — quality, runtime, audio and subtitle tracks read from the container, not the filename — and auto-promote when the name is confident and the trust gate passes. Your 30-second review before promoting anything manual: <strong>right film?</strong> (runtime vs expected — a mismatch is the classic wrong-upload tell), <strong>quality acceptable?</strong> (claimed vs probed resolution, codec), <strong>tracks you need?</strong> (audio language, subs — external .srt files ship inside the folder). Rare items are often just low-quality transfers; judge, don’t assume malware.</p>`;
 }
@@ -827,10 +830,10 @@ function htmlWishlist(s) {
     "in library":"shelved — done!","failed":"gave up after several rounds — check the spelling, or try a different year"}[st] || "");
   return `<div class="card">
     <h2>What do you want to watch? <span class="small dim">one rough title per line — year optional, spelling approximate</span></h2>
-    <textarea id="wish-text" rows="7" spellcheck="false" placeholder="Kiki's Delivery Service 1989\nDredd\nWilde (1997)\nDark Days">${esc(text)}</textarea>
+    <textarea id="wish-text" rows="7" spellcheck="false" placeholder="Kiki's Delivery Service 1989\nDredd\ntv: Boscho Saison 1\nbook: The Left Hand of Darkness\ngame: Outer Wilds">${esc(text)}</textarea>
     <div style="margin-top:.7rem;display:flex;gap:.7rem;align-items:center;flex-wrap:wrap">
       <button id="wish-save" class="act primary">Save list &amp; start hunting</button>
-      <span class="small dim">Each line is searched on torrents-csv; the best seeded magnet wins (prefers 1080p, sane size, year match) and is queued in qBittorrent through the VPN. Already-owned titles are skipped. Last hunt: ${wl.last_run ? ago(wl.last_run) + " ago" : "pending"} · every ${wl.every_minutes || 20} min.</span>
+      <span class="small dim">Prefix a line to tune the hunt: <span class="mono">tv:</span> · <span class="mono">book:</span> · <span class="mono">game:</span> · <span class="mono">music:</span> · <span class="mono">audiobook:</span> — plain lines are movies. Each line is searched on torrents-csv; the best seeded candidate wins (size window and quality biases follow the type) and is queued in qBittorrent through the VPN. Books land on the books shelf if named “Author - Title”, otherwise held in intake for you to place. Last hunt: ${wl.last_run ? ago(wl.last_run) + " ago" : "pending"} · every ${wl.every_minutes || 20} min.</span>
     </div>
   </div>` + (items.length ? `<table style="margin-top:.8rem"><tr><th>Title</th><th>Status</th><th>Detail</th><th>Added</th></tr>` +
     items.map(i => `<tr><td class="trunc" title="${esc(i.text)}">${esc(i.text)}</td>
@@ -844,7 +847,7 @@ const STAGES = {
   server: {title: "Server status", body: htmlServer,
     foot: "Runs as bc's cron on the docker VM — the exporter writes state.json every tick; nothing here needs root."},
   dl: {title: "Downloads — through the tunnel", body: htmlDownloads,
-    foot: "qBittorrent lives inside gluetun's network namespace: no interface can bypass the VPN. Completed downloads land in the wild zone; the gatekeeper takes over from there."},
+    foot: "qBittorrent lives inside gluetun's network namespace: no interface can bypass the VPN. Completed downloads land in the wild zone; the gatekeeper takes over from there, and the finished torrent entry removes itself on the next exporter tick."},
   gate: {title: "Screening — gatekeeper verdicts", body: htmlScreening,
     foot: "wild zone → gatekeeper → intake. Verdicts come from ~/stacks/torrents/logs/gatekeeper.log on the VM."},
   quar: {title: "Quarantine — held, never deleted", body: htmlQuarantine,
@@ -854,7 +857,7 @@ const STAGES = {
   lib: {title: "Output zone — library shelves", body: htmlLibrary,
     foot: "Jellyfin reads this read-only at 192.168.0.222:8096 · shelf UI at :8080."},
   wish: {title: "To-download list — rough titles in, media out", body: htmlWishlist,
-    foot: "One hunt round every 20 min, two titles per round. A pick is queued in qBittorrent through the tunnel; the normal gates (gatekeeper → ClamAV → trust → probe) take over from there. Esc or Close dismisses."},
+    foot: "One hunt round every 20 min, two titles per round. Prefix a line with tv:, book:, game:, music: or audiobook: to tune size and quality preferences — plain lines are movies. A pick is queued in qBittorrent through the tunnel; the normal gates (gatekeeper → ClamAV → trust → probe) take over from there. Esc or Close dismisses."},
 };
 let currentStage = null;
 function renderStage() {
@@ -921,6 +924,10 @@ document.addEventListener("click", e => {
   if (t.id === "subsbtn") { queueCmd({type:"subs"}, "Subtitle fetch queued — hashing + provider search, a minute or two"); return; }
   const rel = t.closest?.("[data-release]");
   if (rel) queueCmd({type:"release", args:{name: rel.dataset.release}}, "Releasing to intake for a fresh ClamAV scan…");
+  const clr = t.closest?.("[data-clear]");
+  if (clr) queueCmd({type:"discard", args:{zone: clr.dataset.clear, name: clr.dataset.name}}, "Moving to trash — kept on disk, nothing deleted…");
+  const drop = t.closest?.("[data-drop]");
+  if (drop) queueCmd({type:"discard", args:{torrent: drop.dataset.drop}}, "Removing from qBittorrent (partials deleted)…");
 });
 
 let lastSnapshot = null, renderedStamp = null, refreshing = false;
