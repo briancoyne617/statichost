@@ -716,16 +716,25 @@ function htmlDownloads(s) {
     return `<div class="empty">qBittorrent offline — ${esc(why)}.</div>`;
   }
   if (!q.torrents?.length) return `<div class="empty">No torrents queued. Easiest: the To-download list above — type rough titles and the pipeline hunts them. Or drop .torrent/.magnet files into /srv/media/torrents/watch.</div>`;
+  const QSTATE = {stoppedUP:["done","dim","finished and shelved — seeding stays off (zero-seed policy)"],
+    stalledUP:["done","dim","finished and shelved — seeding stays off (zero-seed policy)"],
+    downloading:["downloading","ok","actively downloading through the tunnel"],
+    queuedDL:["queued","queued","waiting for a download slot in qBittorrent"],
+    stalledDL:["connecting","warn","no peers reachable right now"],
+    stoppedDL:["paused","dim","paused"],
+    metaDL:["fetching","warn","fetching torrent metadata through the tunnel"],
+    missingFiles:["handoff","dim","files already handed off to the gates — this entry clears itself within a minute"]};
   return `<table><tr><th>File</th><th>Progress</th><th>State</th><th>From</th><th>Seeds/Peers</th><th>Speed</th><th>ETA</th><th></th></tr>` +
-    q.torrents.map(t2 => `<tr>
+    q.torrents.map(t2 => { const qs = QSTATE[t2.state] || [t2.state, "dim", "torrent state reported by qBittorrent"];
+    return `<tr>
       <td class="trunc" title="${esc(t2.name)}">${esc(t2.name)}</td>
       <td><div style="display:flex;gap:8px;align-items:center"><div class="bar"><i class="${t2.progress>=1?"done":""}" style="width:${Math.round(t2.progress*100)}%"></i></div><span class="small dim">${Math.round(t2.progress*100)}%</span></div></td>
-      <td>${badge(t2.state, t2.state==="downloading"?"ok":t2.state==="stalled"?"warn":"dim", t2.state==="downloading" ? "actively downloading through the tunnel" : t2.state==="stalled" ? "no peers reachable right now" : t2.state==="missingFiles" ? "files already handed off to the gates — this entry clears itself within a minute" : "torrent state reported by qBittorrent")}</td>
+      <td>${badge(qs[0], qs[1], qs[2])}</td>
       <td class="small dim">${esc(host(t2.tracker))}</td>
       <td class="small">${t2.seeds}/${t2.peers}</td>
       <td class="small mono">${fmtSpeed(t2.dlspeed)||"—"}</td>
       <td class="small">${fmtEta(t2.eta)}</td>
-      <td><button class="act" data-drop="${esc(t2.hash||"")}" title="Remove this entry from qBittorrent now — any partial files on disk are deleted too">Remove</button></td></tr>`).join("") + `</table>
+      <td><button class="act" data-drop="${esc(t2.hash||"")}" title="Remove this entry from qBittorrent now — any partial files on disk are deleted too">Remove</button></td></tr>`; }).join("") + `</table>
     <p class="small dim" style="margin-top:.6rem">Finished entries remove themselves automatically once the gatekeeper takes the files (cleanup as we go — nothing lingers). <strong>Remove</strong> clears a stuck one by hand; its partial files on disk go too.</p>`;
 }
 
