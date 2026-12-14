@@ -871,7 +871,7 @@ function libRowsHTML(inv, q) {
     rows.map(e => {
       const imdb = ["movies","tv"].includes(e.shelf);
       return `<tr>
-      <td class="trunc" title="${esc(e.rel)}">${esc(e.title)}</td>
+      <td class="trunc" title="${esc(e.rel)}">${e.jf ? `<a href="${JF_URL}/web/index.html#!/details?id=${esc(e.jf)}" target="_blank" rel="noopener" title="Open in Jellyfin" style="color:inherit">${esc(e.title)}</a>` : esc(e.title)}</td>
       <td>${badge(e.shelf,"dim", "library shelf: " + e.shelf)}</td>
       <td class="small dim">${e.files} file${e.files>1?"s":""} · ${fmtBytes(e.size)}${e.files>1?"":e.video_rel?" · video":""}</td>
       <td class="small dim">${ago(e.mtime)} ago</td>
@@ -880,6 +880,7 @@ function libRowsHTML(inv, q) {
       <td style="white-space:nowrap">
         ${e.jf ? `<button class="act" data-play="${esc(e.jf)}" title="Play on the device chosen above${window.__jfSession ? "" : " — none selected yet"}">Play ▸</button>
         <a class="act" href="${JF_URL}/web/index.html#!/details?id=${esc(e.jf)}" target="_blank" rel="noopener" title="Open this item in the Jellyfin web app">Jellyfin ↗</a>` : ""}
+        ${e.video_rel ? `<a class="act" href="/media/${e.video_rel.split("/").map(encodeURIComponent).join("/")}" download title="Save this file onto the device you're clicking from (original quality, straight off the library disk)">⬇ Save</a>` : ""}
         ${imdb ? `<a class="act" href="https://www.imdb.com/find/?q=${encodeURIComponent(e.title)}" target="_blank" rel="noopener" title="Look it up on IMDb">imdb ↗</a>` : ""}
         <button class="act" data-clear="library" data-shelf="${esc(e.shelf)}" data-name="${esc(e.title)}" title="Move this entry to trash (/srv/media/torrents/trash — kept on disk) and rescan Jellyfin">Clear</button>
       </td></tr>`;

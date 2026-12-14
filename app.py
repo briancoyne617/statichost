@@ -728,6 +728,22 @@ async def storage_bulk_get(content_path: str, request: Request):
     return JSONResponse({"values": {str(k)[:200]: ns_data.get(str(k)[:200]) for k in keys}})
 
 
+# --- Media downloads: serve files straight off the library tree so any device
+# --- that can open the dashboard can save a copy of the media itself.
+# --- Read-only, path-contained to the library root; LAN-only by nature.
+MEDIA_DIR = Path(os.environ.get("MEDIA_DIR", "/srv/media/library")).resolve()
+
+
+@app.get("/media/{media_path:path}")
+async def media_download(media_path: str):
+    target = (MEDIA_DIR / media_path).resolve()
+    if not target.is_relative_to(MEDIA_DIR):
+        return PlainTextResponse("forbidden", status_code=403)
+    if not target.is_file():
+        return PlainTextResponse("not found", status_code=404)
+    return FileResponse(target, filename=target.name)
+
+
 @app.get("/view/{path:path}")
 async def view(path: str):
     """Serve a content file. Resolves inside CONTENT_DIR or 404s — no traversal out of the folder."""

@@ -11,3 +11,5 @@ services:
       # Your HTML lives here. The app only ever READS these; the one file it writes is
       # _manifest.json (the curated titles/visibility), which sits alongside them.
       - /srv/www:/content
+      # Media downloads: the library tree, read-only, for the /media/ route.
+      - /srv/media:/srv/media:ro
