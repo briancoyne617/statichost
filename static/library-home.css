@@ -36,8 +36,11 @@
   border:1.5px solid color-mix(in srgb,var(--st-live) 45%,var(--border));border-left:7px solid var(--st-live)}
 .runbook:hover{background:color-mix(in srgb,var(--st-live) 24%,var(--surface))}
 .runbook p{color:var(--text-2)}
-.runbook-action{background:var(--st-live);color:var(--bg)}
+/* The whole card is the link (no separate "Open runbook" button); the arrow at the end says so. */
+.runbook{margin-bottom:0}
 .runbook-title{display:flex;align-items:center;gap:.7rem}
+.runbook-name{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.runbook-arrow{margin-left:auto;color:var(--st-live);font-weight:600}
 .runbook-title svg{width:30px;height:30px;color:var(--st-live);flex:none}
 
 /* ---- Page cards: a colored rail and icon per card, so the grid reads at a glance ----------------------- */
@@ -48,7 +51,8 @@
 .card-ico{width:42px;height:42px;border-radius:12px;display:grid;place-items:center;flex:none;
   color:var(--rail,var(--accent));background:color-mix(in srgb,var(--rail,var(--accent)) 16%,var(--surface))}
 .card-ico svg{width:23px;height:23px}
-.card .t{margin:0;font-size:18px}
+/* A title stays on one line ("Daily PT" never leaves "PT" alone below); a very long one ends in "…". */
+.card .t{margin:0;font-size:18px;display:block;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .card .n{margin:0}
 .card .m{margin-top:auto}
 .rail-0{--rail:var(--accent)} .rail-1{--rail:var(--st-live)} .rail-2{--rail:var(--st-held)} .rail-3{--rail:var(--st-warn)} .rail-4{--rail:var(--st-queued)}
@@ -90,6 +94,7 @@
 .rel-detail.open{-webkit-line-clamp:unset}
 @media(max-width:480px){
   .rel-item{grid-template-columns:3.4rem minmax(0,1fr);gap:.55rem;padding:.7rem .75rem}
+}
 }
 
 /* ---- Layout B: deployments in more than one place, then machines with their services ---------------- */
@@ -135,3 +140,18 @@
 .home-link:focus-visible{outline:3px solid var(--accent);outline-offset:3px;border-radius:8px}
 .page-title{font-size:clamp(26px,5vw,38px);font-weight:700;letter-spacing:-.03em;margin:0 0 1rem}
 .page-links{margin:0 0 1.4rem}
+
+/* Phones: the whole home page fits on one screen of the 8T (360 x ~720 CSS px) without scrolling. */
+@media(max-width:480px){
+  .wrap{padding-left:1rem;padding-right:1rem}
+  .lib-header{margin-bottom:1rem}
+  .phone{margin-bottom:.9rem}
+  .grid{gap:.75rem}
+  .card{padding:.95rem 1.1rem;gap:.45rem}
+  .card .t{font-size:clamp(15px,4.8vw,18px)}
+  .card-ico{width:38px;height:38px}
+  .grid + .runbook,.empty + .runbook{margin-top:.75rem}
+  .runbook{padding:.95rem 1.1rem;gap:.35rem}
+  .runbook h2{font-size:clamp(18px,5.3vw,22px)}
+  .runbook-title svg{width:24px;height:24px}
+  .runbook p{margin-top:.3rem;font-size:13px;line-height:1.45}
