@@ -408,7 +408,7 @@ input,select{background:var(--surface);color:var(--text);border:1.5px solid var(
 
 <script>
 "use strict";
-const SHELVES = ["movies","tv","music","youtube","podcasts","audiobooks","books","photos","files"];
+const SHELVES = ["movies","tv","music","music-videos","youtube","fireplace","podcasts","audiobooks","books","photos","files"];
 const STATE_URL = "/raw/_pipeline/state.json";
 const STORAGE_URL = "/api/storage/pipeline.html";
 const ICON = "#i-";
@@ -900,7 +900,7 @@ function htmlWishlist(s) {
     <textarea id="wish-text" rows="7" spellcheck="false" placeholder="Kiki's Delivery Service 1989\nDredd\ntv: Boscho Saison 1\nbook: The Left Hand of Darkness\ngame: Outer Wilds\nyt: https://youtube.com/watch?v=…">${esc(text)}</textarea>
     <div style="margin-top:.7rem;display:flex;gap:.7rem;align-items:center;flex-wrap:wrap">
       <button id="wish-save" class="act primary">Save list &amp; start hunting</button>
-      <span class="small dim">Prefix a line to tune the hunt: <span class="mono">tv:</span> · <span class="mono">book:</span> · <span class="mono">game:</span> · <span class="mono">music:</span> (or <span class="mono">album:</span>/<span class="mono">song:</span>) · <span class="mono">audiobook:</span> — plain lines are movies. Each line is searched on torrents-csv + ThePirateBay; the best seeded candidate wins (size window and quality biases follow the type) and is queued in qBittorrent through the VPN. A line starting <span class="mono">yt:</span> takes a youtube.com / youtu.be URL instead — the yt-dlp runner fetches it (single video, ≤1080p mp4), it passes ClamAV, and shelves to the youtube shelf. Books land on the books shelf if named “Author - Title”, otherwise held in intake for you to place. Last hunt: ${wl.last_run ? ago(wl.last_run) + " ago" : "pending"} · every ${wl.every_minutes || 20} min.</span>
+      <span class="small dim">Prefix a line to tune the hunt: <span class="mono">tv:</span> · <span class="mono">book:</span> · <span class="mono">game:</span> · <span class="mono">music:</span> (or <span class="mono">album:</span>/<span class="mono">song:</span>) · <span class="mono">audiobook:</span> — plain lines are movies. Each line is searched on torrents-csv + ThePirateBay; the best seeded candidate wins (size window and quality biases follow the type) and is queued in qBittorrent through the VPN. A line starting <span class="mono">yt:</span> takes a youtube.com / youtu.be URL — the yt-dlp runner fetches it (single video, ≤1080p mp4), it passes ClamAV, and shelves to the youtube shelf. A line starting <span class="mono">mv:</span> takes a YouTube URL <em>or</em> just an artist name — it finds their NPR Tiny Desk Concert, shelves the video in the music-videos shelf and the best-audio track (native codec, no re-encode — the highest quality YouTube serves) into the Music library. Books land on the books shelf if named “Author - Title”, otherwise held in intake for you to place. Last hunt: ${wl.last_run ? ago(wl.last_run) + " ago" : "pending"} · every ${wl.every_minutes || 20} min.</span>
     </div>
   </div>` + (items.length ? `<table style="margin-top:.8rem"><tr><th>Title</th><th>Status</th><th>Detail</th><th>Added</th></tr>` +
     items.map(i => `<tr><td class="trunc" title="${esc(i.text)}">${esc(i.text)}</td>
