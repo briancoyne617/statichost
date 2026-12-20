@@ -28,6 +28,12 @@
   color:var(--tile,var(--accent));background:color-mix(in srgb,var(--tile,var(--accent)) 16%,var(--surface));
   border:1.5px solid color-mix(in srgb,var(--tile,var(--accent)) 40%,var(--border))}
 .phone-tile svg{width:36px;height:36px}
+/* In Shell the row also holds its tools (Ride, Clock): seven to a row, so the home page still fits one
+   phone screen; smaller icons and corners at phone width. */
+.phone-grid-shell{grid-template-columns:repeat(7,1fr);gap:.45rem}
+@media(min-width:640px){.phone-grid-shell{grid-template-columns:repeat(7,minmax(0,96px))}}
+@media(max-width:480px){.phone-grid-shell .phone-tile{border-radius:14px}.phone-grid-shell .phone-tile svg{width:28px;height:28px}}
+
 .phone-tile:hover{border-color:var(--tile,var(--accent))}
 .phone-tile:focus-visible{outline:3px solid var(--tile,var(--accent));outline-offset:2px}
 

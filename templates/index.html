@@ -30,6 +30,12 @@
           <a href="shell://display"><svg aria-hidden="true"><use href="#i-display"/></svg>Display</a>
           <a href="shell://hotkeys"><svg aria-hidden="true"><use href="#i-keyboard"/></svg>Hotkeys</a>
           <a href="shell://alerts"><svg aria-hidden="true"><use href="#i-bell"/></svg>Alerts</a>
+          {% if shell_version >= (0, 1, 63) %}
+          <a href="shell://podcast"><svg aria-hidden="true"><use href="#i-moon"/></svg>Podcast stop</a>
+          {% endif %}
+          {% if shell_version >= (0, 1, 65) %}
+          <a href="shell://home-assistant"><svg aria-hidden="true"><use href="#i-house"/></svg>Home Assistant</a>
+          {% endif %}
           {% endif %}
           <a href="/servers"><svg aria-hidden="true"><use href="#i-terminal"/></svg>Dev</a>
         </nav>
@@ -38,7 +44,7 @@
   </header>
 
   <section class="phone" aria-label="Shortcuts">
-    <div class="phone-grid">
+    <div class="phone-grid{% if is_shell %} phone-grid-shell{% endif %}">
       {% if is_shell %}
       <a class="phone-tile" href="shell://messages" style="--tile:var(--st-warn)" aria-label="Messages" title="Messages"><svg aria-hidden="true"><use href="#i-chat"/></svg></a>
       <a class="phone-tile" href="shell://browser" style="--tile:var(--accent-2)" aria-label="Browser" title="Browser"><svg aria-hidden="true"><use href="#i-globe"/></svg></a>
@@ -47,7 +53,13 @@
       <a class="phone-tile" href="http://192.168.0.224:8077" style="--tile:var(--accent)" aria-label="AutoShopper" title="AutoShopper"><svg aria-hidden="true"><use href="#i-autoshopper"/></svg></a>
       {% if is_shell %}
       <a class="phone-tile" href="shell://t3code" style="--tile:var(--st-live)" aria-label="T3 Code" title="T3 Code"><svg aria-hidden="true"><use href="#i-terminal"/></svg></a>
+      {# Shell's own tools, after the pages (Shell's two-finger swipe stops only at the pages). #}
+      {% if shell_version >= (0, 1, 62) %}
+      <a class="phone-tile" href="shell://ride" style="--tile:var(--st-held)" aria-label="Ride" title="Ride"><svg aria-hidden="true"><use href="#i-bike"/></svg></a>
       {% endif %}
+      <a class="phone-tile" href="shell://clock" style="--tile:var(--st-queued)" aria-label="Clock" title="Clock"><svg aria-hidden="true"><use href="#i-alarm"/></svg></a>
+      {% endif %}
+
     </div>
   </section>
 

@@ -404,6 +404,13 @@ def _is_shell(request: Request) -> bool:
     return "ShellPhone" in request.headers.get("user-agent", "")
 
 
+def _shell_version(request: Request) -> tuple:
+    """Shell's version from that user agent token, e.g. (0, 1, 65); () when it isn't Shell. The home page
+    links a Shell screen only for builds that have it, so an older phone never gets a dead link."""
+    m = re.search(r"ShellPhone/(\d+(?:\.\d+)*)", request.headers.get("user-agent", ""))
+    return tuple(int(x) for x in m.group(1).split(".")) if m else ()
+
+
 @app.get("/")
 async def index(request: Request, edit: int = 0):
     items = _discover()
@@ -419,7 +426,9 @@ async def index(request: Request, edit: int = 0):
         "show_deploy": local,
         "git_dirty": _git_dirty() if local else False,
         "is_shell": _is_shell(request),
+        "shell_version": _shell_version(request),
     })
+
 
 
 @app.get("/servers")
