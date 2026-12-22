@@ -63,6 +63,71 @@
     </div>
   </section>
 
+  <script>
+  /* Shortcut tiles: long-press one to rearrange them (Brian, 2026-12-21). Arrows move a tile one place;
+     Done keeps the order on this server (storage key home/phone_tile_order), so it survives a reinstall.
+     Tiles the saved order doesn't know (new ones) keep their place after the known ones. */
+  (function () {
+    const grid = document.querySelector('.phone-grid');
+    if (!grid) return;
+    const KEY_URL = '/api/storage/home';
+    const tiles = () => Array.from(grid.querySelectorAll('.phone-tile'));
+    const id = (t) => t.getAttribute('href');
+    let arranging = false;
+    fetch(KEY_URL + '?key=phone_tile_order').then((r) => r.json()).then((d) => {
+      const order = d && d.value ? JSON.parse(d.value) : [];
+      if (!Array.isArray(order) || !order.length) return;
+      const rank = (t) => { const i = order.indexOf(id(t)); return i < 0 ? order.length : i; };
+      tiles().map((t, i) => [t, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).forEach(([t]) => grid.appendChild(t));
+    }).catch(() => {});
+    function save() {
+      fetch(KEY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: 'phone_tile_order', value: JSON.stringify(tiles().map(id)) }) }).catch(() => {});
+    }
+    const done = document.createElement('button');
+    done.type = 'button'; done.className = 'phone-arrange-done'; done.textContent = 'Done'; done.hidden = true;
+    grid.after(done);
+    function move(t, step) {
+      const all = tiles(); const i = all.indexOf(t); const j = i + step;
+      if (j < 0 || j >= all.length) return;
+      if (step < 0) grid.insertBefore(t, all[j]); else grid.insertBefore(all[j], t);
+      save();
+    }
+    function setArranging(on) {
+      arranging = on;
+      grid.classList.toggle('arranging', on);
+      done.hidden = !on;
+      tiles().forEach((t) => {
+        t.querySelectorAll('.phone-move').forEach((b) => b.remove());
+        if (!on) return;
+        [['‹', -1, 'Move earlier'], ['›', 1, 'Move later']].forEach(([label, step, name]) => {
+          const b = document.createElement('span');
+          b.className = 'phone-move ' + (step < 0 ? 'left' : 'right');
+          b.textContent = label; b.setAttribute('role', 'button'); b.setAttribute('aria-label', name);
+          b.addEventListener('click', (e) => { e.preventDefault(); e.stopPropagation(); move(t, step); });
+          t.appendChild(b);
+        });
+      });
+    }
+    done.addEventListener('click', () => setArranging(false));
+    let timer = null, startX = 0, startY = 0, held = false;
+    grid.addEventListener('pointerdown', (e) => {
+      const t = e.target.closest('.phone-tile'); if (!t || arranging) return;
+      held = false; startX = e.clientX; startY = e.clientY;
+      timer = setTimeout(() => { held = true; setArranging(true); if (navigator.vibrate) navigator.vibrate(20); }, 550);
+    });
+    const cancel = () => { clearTimeout(timer); timer = null; };
+    grid.addEventListener('pointermove', (e) => { if (timer && Math.hypot(e.clientX - startX, e.clientY - startY) > 10) cancel(); });
+    grid.addEventListener('pointerup', cancel);
+    grid.addEventListener('pointercancel', cancel);
+    grid.addEventListener('contextmenu', (e) => { if (e.target.closest('.phone-tile')) e.preventDefault(); });
+    // While arranging (and for the tap that started it), tiles don't open.
+    grid.addEventListener('click', (e) => {
+      if ((arranging || held) && e.target.closest('.phone-tile')) { e.preventDefault(); held = false; }
+    }, true);
+  })();
+  </script>
+
   {% if visible_items %}
   <div class="grid">
     {% for i in visible_items %}
