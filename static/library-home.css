@@ -171,3 +171,8 @@
 .phone-arrange-done{display:block;margin:10px auto 0;min-height:44px;padding:0 22px;border-radius:12px;font:inherit;font-weight:700;
   border:1.5px solid currentColor;background:transparent;color:inherit}
 .phone-arrange-done[hidden]{display:none}
+/* Web pages added from Shell's browser: the site's first letter, and an × to remove one while arranging. */
+.phone-web-letter{font-size:1.5rem;font-weight:700;line-height:1}
+@media(max-width:480px){.phone-grid-shell .phone-web-letter{font-size:1.2rem}}
+.phone-remove{position:absolute;top:2px;right:2px;width:40%;height:38%;display:grid;place-items:center;font-size:1.2rem;font-weight:700;
+  background:rgba(0,0,0,.55);color:#fff;border-radius:10px}

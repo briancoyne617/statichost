@@ -66,7 +66,9 @@
   <script>
   /* Shortcut tiles: long-press one to rearrange them (Brian, 2026-12-21). Arrows move a tile one place;
      Done keeps the order on this server (storage key home/phone_tile_order), so it survives a reinstall.
-     Tiles the saved order doesn't know (new ones) keep their place after the known ones. */
+     Tiles the saved order doesn't know (new ones) keep their place after the known ones.
+     Web pages added from Shell's browser (Page tools > Add to Home screen, 2026-12-23) are tiles too,
+     kept under home/phone_web_tiles as [{url, title}]; arranging mode gives them an × to remove them. */
   (function () {
     const grid = document.querySelector('.phone-grid');
     if (!grid) return;
@@ -74,7 +76,35 @@
     const tiles = () => Array.from(grid.querySelectorAll('.phone-tile'));
     const id = (t) => t.getAttribute('href');
     let arranging = false;
-    fetch(KEY_URL + '?key=phone_tile_order').then((r) => r.json()).then((d) => {
+    const WEB_KEY = 'phone_web_tiles';
+    let webTiles = [];
+    const sameUrl = (raw, href) => { try { return new URL(raw).href === href; } catch (e) { return false; } };
+    function saveWeb() {
+      fetch(KEY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key: WEB_KEY, value: JSON.stringify(webTiles) }) }).catch(() => {});
+    }
+    function webTile(entry) {
+      let url;
+      try { url = new URL(entry.url); } catch (e) { return null; }
+      if (url.protocol !== 'https:' && url.protocol !== 'http:') return null;
+      const name = String(entry.title || url.hostname).slice(0, 80);
+      const a = document.createElement('a');
+      a.className = 'phone-tile phone-web';
+      a.href = url.href; a.title = name; a.setAttribute('aria-label', name);
+      a.style.setProperty('--tile', 'var(--accent-2)');
+      const letter = document.createElement('span');
+      letter.className = 'phone-web-letter'; letter.setAttribute('aria-hidden', 'true');
+      letter.textContent = (url.hostname.replace(/^www\./, '')[0] || '?').toUpperCase();
+      a.appendChild(letter);
+      return a;
+    }
+    const webReady = fetch(KEY_URL + '?key=' + WEB_KEY).then((r) => r.json()).then((d) => {
+      const list = d && d.value ? JSON.parse(d.value) : [];
+      if (!Array.isArray(list)) return;
+      webTiles = list.filter((e) => e && typeof e.url === 'string');
+      webTiles.forEach((e) => { const t = webTile(e); if (t) grid.appendChild(t); });
+    }).catch(() => {});
+    webReady.then(() => fetch(KEY_URL + '?key=phone_tile_order')).then((r) => r.json()).then((d) => {
       const order = d && d.value ? JSON.parse(d.value) : [];
       if (!Array.isArray(order) || !order.length) return;
       const rank = (t) => { const i = order.indexOf(id(t)); return i < 0 ? order.length : i; };
@@ -98,8 +128,19 @@
       grid.classList.toggle('arranging', on);
       done.hidden = !on;
       tiles().forEach((t) => {
-        t.querySelectorAll('.phone-move').forEach((b) => b.remove());
+        t.querySelectorAll('.phone-move, .phone-remove').forEach((b) => b.remove());
         if (!on) return;
+        if (t.classList.contains('phone-web')) {
+          const x = document.createElement('span');
+          x.className = 'phone-remove'; x.textContent = '×'; x.setAttribute('role', 'button');
+          x.setAttribute('aria-label', 'Remove ' + t.title);
+          x.addEventListener('click', (e) => {
+            e.preventDefault(); e.stopPropagation();
+            webTiles = webTiles.filter((w) => !sameUrl(w.url, t.href));
+            t.remove(); saveWeb(); save();
+          });
+          t.appendChild(x);
+        }
         [['‹', -1, 'Move earlier'], ['›', 1, 'Move later']].forEach(([label, step, name]) => {
           const b = document.createElement('span');
           b.className = 'phone-move ' + (step < 0 ? 'left' : 'right');
