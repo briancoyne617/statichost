@@ -189,6 +189,7 @@ tr:last-child td{border-bottom:none}
 button.act{font:inherit;font-size:13px;font-weight:600;color:var(--text);background:var(--surface);border:1.5px solid var(--border);border-radius:10px;padding:.35rem .8rem;min-height:36px;cursor:pointer}
 button.act:hover{border-color:var(--accent)}
 button.act.primary{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--surface))}
+body:not(.is-admin) [data-clear="library"]{opacity:.5}
 input,select{background:var(--surface);color:var(--text);border:1.5px solid var(--border);border-radius:8px;padding:.35rem .55rem;font-size:13px;min-height:36px;font-family:var(--mono)}
 .empty{color:var(--text-2);font-size:14px;padding:.4rem 0}
 .trunc{max-width:340px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
@@ -263,6 +264,7 @@ input,select{background:var(--surface);color:var(--text);border:1.5px solid var(
   </div>
   <div class="library-controls" aria-label="Library controls">
     <button type="button" class="icon-btn has-label" data-help aria-label="Help: what the pills mean, costs, subtitles" title="Help — pills, subtitles pipeline, transcription costs"><span style="font-weight:800;font-size:15px">?</span><span class="btn-label">Help</span></button>
+    <button type="button" class="icon-btn has-label" id="authbtn" aria-label="Sign in" title="Sign in with your Jellyfin admin account to enable deleting (trashing) library files"><svg aria-hidden="true"><use href="#i-shield-lock"/></svg><span class="btn-label" id="authbtn-label">Sign in</span></button>
     <button type="button" class="icon-btn has-label" data-library-sync aria-label="Sync desktop theme" title="Pull in the newest theme from the desktop"><svg aria-hidden="true"><use href="#i-palette"/></svg><span class="btn-label">Sync theme</span></button>
     <button type="button" class="icon-btn" data-library-theme aria-label="Switch to light theme"><svg aria-hidden="true" data-theme-icon><use href="#i-sun"/></svg></button>
     <details class="library-tools" data-library-tools hidden>
@@ -341,6 +343,16 @@ input,select{background:var(--surface);color:var(--text);border:1.5px solid var(
   </button>
 </section>
 
+<dialog id="auth-dialog" aria-labelledby="auth-title" style="max-width:440px;width:92vw;padding:1.4rem 1.5rem;border:none;border-radius:20px;background:var(--surface);color:var(--text);box-shadow:var(--shadow)">
+    <h2 id="auth-title" style="margin:0 0 .4rem;font-size:1.25rem">Sign in</h2>
+    <p class="small dim" style="margin:0 0 .9rem">Deleting library entries needs a <strong>Jellyfin administrator</strong> sign-in. Your password goes to your Jellyfin server and is never stored; this browser stays signed in until you sign out. Deleting means <strong>moving to trash</strong> — kept on disk, never erased.</p>
+    <form id="auth-form">
+      <label style="display:block;margin:.5rem 0">Jellyfin user<input id="auth-user" autocomplete="username" style="width:100%;margin-top:.25rem"></label>
+      <label style="display:block;margin:.5rem 0">Password<input id="auth-pass" type="password" autocomplete="current-password" style="width:100%;margin-top:.25rem"></label>
+      <p id="auth-msg" class="small" role="alert" style="min-height:1.2em;margin:.6rem 0;color:#c0392b"></p>
+      <div style="display:flex;gap:.6rem;justify-content:flex-end"><button type="button" class="act" id="auth-cancel">Cancel</button><button type="submit" class="act primary">Sign in</button></div>
+    </form>
+  </dialog>
 <dialog id="stage-dialog" class="stage" aria-labelledby="stage-title">
   <div class="stage-head">
     <h2 id="stage-title"></h2>
@@ -882,7 +894,7 @@ function libRowsHTML(inv, q) {
         <a class="act" href="${JF_URL}/web/index.html#!/details?id=${esc(e.jf)}" target="_blank" rel="noopener" title="Open this item in the Jellyfin web app">Jellyfin ↗</a>` : ""}
         ${e.video_rel ? `<a class="act" href="/media/${e.video_rel.split("/").map(encodeURIComponent).join("/")}" download title="Save this file onto the device you're clicking from (original quality, straight off the library disk)">⬇ Save</a>` : ""}
         ${imdb ? `<a class="act" href="https://www.imdb.com/find/?q=${encodeURIComponent(e.title)}" target="_blank" rel="noopener" title="Look it up on IMDb">imdb ↗</a>` : ""}
-        <button class="act" data-clear="library" data-shelf="${esc(e.shelf)}" data-name="${esc(e.title)}" title="Move this entry to trash (/srv/media/torrents/trash — kept on disk) and rescan Jellyfin">Clear</button>
+        <button class="act" data-clear="library" data-shelf="${esc(e.shelf)}" data-name="${esc(e.title)}" title="Trash this entry — it leaves the library and Jellyfin rescans, but stays on disk at /srv/media/torrents/trash (nothing is erased). Needs a Jellyfin admin sign-in.">Delete</button>
       </td></tr>`;
     }).join("") + `</table>`;
 }
@@ -923,7 +935,7 @@ const STAGES = {
   intake: {title: "Intake — pending promote to library", body: htmlIntake,
     foot: "Movies land as Title (Year)/Title (Year) so Jellyfin matches them. Manual Promote always overrides the auto gates."},
   lib: {title: "Library — search it, play it, expose it", body: htmlLibrary,
-    foot: "Searchable inventory of every shelf. Pick a device, then Play sends it there via Jellyfin remote control; Surprise me rolls a random unwatched video; Clear moves an entry to trash (kept on disk) and rescans. Home Assistant setup lives at the bottom of the modal — full browse/play via HA's Jellyfin integration, or a REST sensor on the machine-readable feed at /raw/_pipeline/library.json. Esc or Close dismisses."},
+    foot: "Searchable inventory of every shelf. Pick a device, then Play sends it there via Jellyfin remote control; Surprise me rolls a random unwatched video; Delete moves an entry to trash (kept on disk, never erased) and rescans — it needs a Jellyfin administrator sign-in (shield button, top right). Home Assistant setup lives at the bottom of the modal — full browse/play via HA's Jellyfin integration, or a REST sensor on the machine-readable feed at /raw/_pipeline/library.json. Esc or Close dismisses."},
   wish: {title: "To-download list — rough titles in, media out", body: htmlWishlist,
     foot: "One hunt round every 20 min, two titles per round. Prefix a line with tv:, book:, game:, music: or audiobook: to tune size and quality preferences — plain lines are movies. A pick is queued in qBittorrent through the tunnel; the normal gates (gatekeeper → ClamAV → trust → probe) take over from there. Esc or Close dismisses."},
 };
@@ -967,6 +979,88 @@ function render(s) {
   renderStatusline(s);
 }
 
+// --- Sign-in (Jellyfin). Only a signed-in ADMINISTRATOR can trash library files. The password
+// --- goes to Jellyfin (relayed by the library app, never stored) and comes back as a token that
+// --- stays in this browser until you sign out. The server re-checks the token on every delete.
+const AUTH = {token: localStorage.getItem("jf.token") || "", user: localStorage.getItem("jf.user") || "", admin: localStorage.getItem("jf.admin") === "1"};
+function authStore() {
+  for (const [k, v] of [["jf.token", AUTH.token], ["jf.user", AUTH.user], ["jf.admin", AUTH.admin ? "1" : ""]])
+    v ? localStorage.setItem(k, v) : localStorage.removeItem(k);
+}
+function renderAuth() {
+  const b = $("authbtn"), l = $("authbtn-label"); if (!b || !l) return;
+  if (AUTH.token) {
+    l.textContent = AUTH.user;
+    b.title = "Signed in to Jellyfin as " + AUTH.user + (AUTH.admin ? " (administrator — you can delete library files). Click to sign out." : " — not an administrator, so deleting stays off. Click to sign out.");
+  } else {
+    l.textContent = "Sign in";
+    b.title = "Sign in with your Jellyfin admin account to enable deleting (trashing) library files";
+  }
+  document.body.classList.toggle("is-admin", !!(AUTH.token && AUTH.admin));
+}
+function openAuth() {
+  $("auth-pass").value = ""; $("auth-msg").textContent = "";
+  if (!$("auth-dialog").open) $("auth-dialog").showModal();
+  ($("auth-user").value.trim() ? $("auth-pass") : $("auth-user")).focus();
+}
+async function authCall(path, body) {
+  try {
+    const r = await fetch(path, {method:"POST", credentials:"same-origin", headers:{"Content-Type":"application/json"}, body: JSON.stringify(body)});
+    return await r.json().catch(() => ({ok: false, error: "HTTP " + r.status}));
+  } catch (e) { return {ok: false, error: e.message}; }
+}
+async function authCheck() {
+  if (AUTH.token) {
+    const j = await authCall("/api/auth/check", {token: AUTH.token});
+    if (!j.ok) { AUTH.token = ""; AUTH.user = ""; AUTH.admin = false; }
+    else { AUTH.user = j.user || AUTH.user; AUTH.admin = !!j.admin; }
+    authStore();
+  }
+  renderAuth();
+}
+async function authLogin(user, pass) {
+  if (!user || !pass) { $("auth-msg").textContent = "Enter your Jellyfin user and password."; return; }
+  $("auth-msg").textContent = "Checking…";
+  const j = await authCall("/api/auth/login", {username: user, password: pass});
+  $("auth-pass").value = "";
+  if (!j.ok) { $("auth-msg").textContent = j.error || "Sign-in failed"; return; }
+  AUTH.token = j.token; AUTH.user = j.user || user; AUTH.admin = !!j.admin;
+  authStore(); renderAuth(); $("auth-dialog").close();
+  toast(AUTH.admin ? "Signed in as " + AUTH.user + " — you can delete library files" : "Signed in as " + AUTH.user + ", who is not an administrator — deleting stays off", AUTH.admin);
+}
+async function authLogout() {
+  if (AUTH.token) await authCall("/api/auth/logout", {token: AUTH.token});
+  AUTH.token = ""; AUTH.user = ""; AUTH.admin = false;
+  authStore(); renderAuth(); toast("Signed out");
+}
+async function awaitResult(id) {
+  for (let i = 0; i < 40; i++) {
+    await new Promise(res => setTimeout(res, 3000));
+    try {
+      const rr = await fetch(`/raw/_pipeline/results/${id}.json?t=${Date.now()}`);
+      if (!rr.ok) continue;
+      const res = await rr.json();
+      toast((res.ok ? "✓ " : "✗ ") + (res.detail || "done"), !!res.ok);
+      refresh();
+      return res;
+    } catch (e) { break; }
+  }
+  toast("No answer from the pipeline yet — check back shortly", false);
+  return null;
+}
+async function trashEntry(shelf, name) {
+  if (!confirm(`Delete "${name}" from ${shelf}?
+
+It leaves the library (Jellyfin rescans) but stays on disk at /srv/media/torrents/trash — nothing is erased.`)) return;
+  toast("Moving to trash — kept on disk, Jellyfin rescan queued…", true);
+  const j = await authCall("/api/pipeline/trash", {token: AUTH.token, shelf, name});
+  if (!j.ok) {
+    toast(j.error || "refused", false);
+    if (/sign in/i.test(j.error || "")) openAuth();
+    return;
+  }
+  awaitResult(j.id);
+}
 async function queueCmd(cmd, msg) {
   toast(msg || "queued…", true);
   const id = "c" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
@@ -1002,9 +1096,10 @@ document.addEventListener("click", e => {
   if (rel) queueCmd({type:"release", args:{name: rel.dataset.release}}, "Releasing to intake for a fresh ClamAV scan…");
   const clr = t.closest?.("[data-clear]");
   if (clr) {
-    if (clr.dataset.clear === "library")
-      queueCmd({type:"library", args:{clear:true, shelf: clr.dataset.shelf, name: clr.dataset.name}}, "Moving to trash — kept on disk, Jellyfin rescan queued…");
-    else
+    if (clr.dataset.clear === "library") {
+      if (!AUTH.token || !AUTH.admin) { toast("Sign in with a Jellyfin admin account to delete library files", false); openAuth(); return; }
+      trashEntry(clr.dataset.shelf, clr.dataset.name);
+    } else
       queueCmd({type:"discard", args:{zone: clr.dataset.clear, name: clr.dataset.name}}, "Moving to trash — kept on disk, nothing deleted…");
     return;
   }
@@ -1053,6 +1148,12 @@ $("stage-close").onclick = () => { currentStage = null; $("stage-dialog").close(
 $("stage-dialog").addEventListener("close", () => { currentStage = null; });
 $("stage-dialog").addEventListener("click", e => { if (e.target === $("stage-dialog")) $("stage-dialog").close(); });
 layoutWires();
+$("authbtn").addEventListener("click", () => AUTH.token ? authLogout() : openAuth());
+$("auth-cancel").onclick = () => $("auth-dialog").close();
+$("auth-dialog").addEventListener("click", e => { if (e.target === $("auth-dialog")) $("auth-dialog").close(); });
+$("auth-form").addEventListener("submit", async e => { e.preventDefault(); await authLogin($("auth-user").value.trim(), $("auth-pass").value); });
+renderAuth();
+authCheck();
 refresh();
 setInterval(refresh, 10000);
 </script>

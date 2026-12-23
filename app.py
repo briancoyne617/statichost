@@ -27,8 +27,13 @@ Design rules that matter:
 import json
 import os
 import re
+import hashlib
+import hmac
+import secrets
 import shutil
+import urllib.request as _urlreq
 import subprocess
+import time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -36,6 +41,7 @@ from fastapi import FastAPI, Form, Request
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from starlette.concurrency import run_in_threadpool
 
 CONTENT_DIR = Path(os.environ.get("CONTENT_DIR", "./content")).resolve()
 MANIFEST = CONTENT_DIR / "_manifest.json"
@@ -751,6 +757,133 @@ async def media_download(media_path: str):
     if not target.is_file():
         return PlainTextResponse("not found", status_code=404)
     return FileResponse(target, filename=target.name)
+
+
+# --- Sign-in for destructive actions. The pipeline dashboard signs in with a JELLYFIN
+# --- ADMINISTRATOR account: the password goes straight to Jellyfin (this app only relays it
+# --- and never stores it) and comes back as an access token that stays in the browser.
+# --- Every destructive call re-verifies that token against Jellyfin, and the command this
+# --- app then queues for the pipeline carries an HMAC over a secret only the two of them
+# --- hold — so a command posted straight to the open command channel is refused.
+# --- This app still cannot touch media itself: the library mount stays read-only.
+JELLYFIN_URL = os.environ.get("JELLYFIN_URL", "http://192.168.0.222:8096").rstrip("/")
+PIPELINE_KEY_FILE = os.environ.get("PIPELINE_ADMIN_KEY", "/run/pipeline-admin/key")
+_JF_CLIENT = ('MediaBrowser Client="Media Library", Device="Pipeline dashboard", '
+              'DeviceId="library-pipeline-dashboard", Version="1.0"')
+
+
+def _jf(method, path, token=None, body=None):
+    """One call to the Jellyfin server. Returns (status, parsed-json-or-None)."""
+    headers = {"Content-Type": "application/json", "X-Emby-Authorization": _JF_CLIENT}
+    if token:
+        headers["Authorization"] = 'MediaBrowser Token="%s"' % token
+    req = _urlreq.Request(JELLYFIN_URL + path, method=method,
+                   data=json.dumps(body).encode() if body is not None else None, headers=headers)
+    try:
+        with _urlreq.urlopen(req, timeout=8) as r:
+            raw = r.read().decode("utf-8-sig")
+            try:
+                return r.status, (json.loads(raw) if raw else {})
+            except ValueError:
+                return r.status, {}
+    except Exception as e:                      # HTTPError, URLError, timeout
+        return getattr(e, "code", 0) or 0, None
+
+
+def _jf_who(token):
+    """(username, is_admin) for an access token, or (None, False) if Jellyfin rejects it."""
+    if not token or len(token) > 400:
+        return None, False
+    st, me = _jf("GET", "/Users/Me", token)
+    if st != 200 or not isinstance(me, dict):
+        return None, False
+    return me.get("Name"), bool((me.get("Policy") or {}).get("IsAdministrator"))
+
+
+async def _body(request: Request) -> dict:
+    try:
+        b = await request.json()
+        return b if isinstance(b, dict) else {}
+    except Exception:
+        return {}
+
+
+@app.post("/api/auth/login")
+async def auth_login(request: Request):
+    b = await _body(request)
+    user, pw = str(b.get("username", "")), str(b.get("password", ""))
+    if not user or not pw or len(user) > 80 or len(pw) > 1000:
+        return JSONResponse({"ok": False, "error": "username and password required"}, status_code=400)
+    st, r = await run_in_threadpool(_jf, "POST", "/Users/AuthenticateByName", None,
+                                    {"Username": user, "Pw": pw})
+    if st != 200 or not isinstance(r, dict) or not r.get("AccessToken"):
+        return JSONResponse({"ok": False, "error": "Jellyfin rejected that username/password"}, status_code=401)
+    u = r.get("User") or {}
+    return JSONResponse({"ok": True, "token": r["AccessToken"], "user": u.get("Name") or user,
+                         "admin": bool((u.get("Policy") or {}).get("IsAdministrator"))})
+
+
+@app.post("/api/auth/check")
+async def auth_check(request: Request):
+    b = await _body(request)
+    user, admin = await run_in_threadpool(_jf_who, str(b.get("token", "")))
+    if not user:
+        return JSONResponse({"ok": False}, status_code=401)
+    return JSONResponse({"ok": True, "user": user, "admin": admin})
+
+
+@app.post("/api/auth/logout")
+async def auth_logout(request: Request):
+    b = await _body(request)
+    await run_in_threadpool(_jf, "POST", "/Sessions/Logout", str(b.get("token", "")))
+    return JSONResponse({"ok": True})
+
+
+def _trash_name_ok(s: str) -> bool:
+    return bool(s) and len(s) <= 240 and "/" not in s and "\\" not in s and not s.startswith(".") \
+        and not any(ord(c) < 32 for c in s)
+
+
+@app.post("/api/pipeline/trash")
+async def pipeline_trash(request: Request):
+    """Trash a library entry. Needs a signed-in Jellyfin ADMINISTRATOR. Queues the
+    pipeline's own trash command — nothing is deleted; the entry moves to
+    /srv/media/torrents/trash — stamped with a short-lived HMAC proof the pipeline
+    verifies before acting. Returns the command id to poll for the result."""
+    b = await _body(request)
+    user, admin = await run_in_threadpool(_jf_who, str(b.get("token", "")))
+    if not user:
+        return JSONResponse({"ok": False, "error": "sign in required — open Sign in (top right)"}, status_code=401)
+    if not admin:
+        return JSONResponse({"ok": False, "error": "only a Jellyfin administrator can trash library files"}, status_code=403)
+    shelf, name = str(b.get("shelf", "")), str(b.get("name", ""))
+    if not _trash_name_ok(shelf) or not _trash_name_ok(name):
+        return JSONResponse({"ok": False, "error": "bad shelf/name"}, status_code=400)
+    try:
+        key = Path(PIPELINE_KEY_FILE).read_text().strip()
+    except OSError:
+        key = ""
+    if len(key) < 32:
+        return JSONResponse({"ok": False, "error": "pipeline admin key not provisioned on the server"}, status_code=503)
+    cid = "t" + secrets.token_hex(10)
+    exp = int(time.time()) + 120
+    cmd = {"type": "library", "id": cid, "args": {"clear": True, "shelf": shelf, "name": name}}
+    cmd["proof"] = {"exp": exp, "sig": hmac.new(key.encode(), "|".join(
+        [cid, shelf, name, str(exp)]).encode(), hashlib.sha256).hexdigest()}
+    ns = _clean_ns("pipeline.html")
+    data = _load_storage()
+    page = data.setdefault(ns, {})
+    page["cmd"] = json.dumps(cmd)
+    try:
+        log = json.loads(page.get("trash-log") or "[]")
+        if not isinstance(log, list):
+            log = []
+    except ValueError:
+        log = []
+    log.insert(0, {"ts": int(time.time()), "user": user, "shelf": shelf, "name": name})
+    page["trash-log"] = json.dumps(log[:200])       # who trashed what, newest first
+    _save_storage(data)
+    return JSONResponse({"ok": True, "id": cid})
 
 
 @app.get("/view/{path:path}")
