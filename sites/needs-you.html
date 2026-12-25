@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Needs you</title>
+<link rel="icon" type="image/svg+xml" href="/static/favicon.svg">
+<link rel="icon" type="image/png" sizes="32x32" href="/static/favicon-32.png">
+<link rel="icon" type="image/png" sizes="16x16" href="/static/favicon-16.png">
+<link rel="apple-touch-icon" sizes="180x180" href="/static/favicon-180.png">
+<script src="/static/library-appearance.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+/* Colour never carries meaning alone (Brian is red-green colourblind): every state has a symbol and a
+   word, and the palette only uses blue, amber and ink. Data comes from triaging (`triage health --post`). */
+*{box-sizing:border-box;margin:0;padding:0}
+:root{--bg:#F7F5F0;--surface:#fff;--border:#E4DFD4;--text:#17150F;--text-2:#5d574b;--blue:#1d4fd8;--blue-soft:#e3eafc;
+ --amber:#8a4b00;--amber-soft:#fdeccf;--ink-soft:#efebe2}
+html[data-theme="dark"]{--bg:#121110;--surface:#1c1a17;--border:#2f2c26;--text:#f2ede2;--text-2:#b8b1a3;--blue:#8fb0ff;
+ --blue-soft:#1b2747;--amber:#ffbe5c;--amber-soft:#3a2a0e;--ink-soft:#26231e}
+body{font-family:"Space Grotesk",system-ui,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+.wrap{max-width:1080px;margin:0 auto;padding:2rem 1rem 5rem}
+.home{color:var(--text-2);text-decoration:none;font-size:14px}
+.home:hover{text-decoration:underline}
+h1{font-size:clamp(28px,5vw,40px);letter-spacing:-.03em;margin:.4rem 0 .2rem}
+h2{font-size:20px;letter-spacing:-.015em}
+.age{color:var(--text-2);font-size:14px}
+.stale{margin-top:1rem;padding:.8rem 1rem;border:2px solid var(--amber);border-radius:10px;background:var(--amber-soft)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:.6rem;margin:1.4rem 0 2.4rem}
+.tile{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.8rem .9rem}
+.tile b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
+.tile span{font-size:13.5px;color:var(--text-2)}
+.tile.hot{border:2px solid var(--amber)}
+section{margin-bottom:2.8rem}
+.head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.2rem 1rem;
+ border-bottom:2px solid var(--text);padding-bottom:.4rem;margin-bottom:.9rem}
+.head p{color:var(--text-2);font-size:14px}
+.filters{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:1rem}
+.filters button{font:500 14px "Space Grotesk",sans-serif;color:var(--text);background:var(--surface);border:1.5px solid var(--border);
+ border-radius:999px;padding:.45rem .8rem;min-height:40px;cursor:pointer}
+.filters button[aria-pressed="true"]{background:var(--text);color:var(--bg);border-color:var(--text)}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
+.chat{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.9rem 1rem;margin-bottom:.7rem}
+.chat.blocked{border:2px solid var(--amber)}
+.chat-top{display:flex;flex-wrap:wrap;gap:.2rem .7rem;align-items:baseline}
+.chat-top strong{font-size:16.5px}
+.proj{color:var(--text-2);font-size:14px}
+ul{list-style:none}
+.need{display:grid;grid-template-columns:7.2rem 1fr;gap:.2rem .7rem;padding:.5rem 0;border-top:1px solid var(--border);font-size:15px}
+.chat-top + ul .need:first-child{margin-top:.6rem}
+.tag{font-size:13px;font-weight:600;white-space:nowrap}
+.tag i{font-style:normal;display:inline-block;width:1.35em}
+.need.test .tag,.need.approval .tag{color:var(--blue)}
+.need.access .tag{color:var(--amber)}
+details{margin-top:.5rem}
+summary{cursor:pointer;color:var(--text-2);font-size:14px;padding:.35rem 0}
+.stage{margin-bottom:1.3rem}
+.stage h3{font-size:15px;margin-bottom:.35rem}
+.stage h3 small{font-weight:400;color:var(--text-2)}
+.task{display:grid;grid-template-columns:1fr auto;gap:0 1rem;padding:.45rem 0;border-top:1px solid var(--border);font-size:15px}
+.task .meta{grid-column:1/-1;color:var(--text-2);font-size:13.5px}
+.task .when{font-size:13.5px;color:var(--text-2);white-space:nowrap}
+.late{color:var(--amber);font-weight:700}
+.scroll{overflow-x:auto;border:1px solid var(--border);border-radius:12px;background:var(--surface)}
+table{border-collapse:collapse;width:100%;min-width:720px;font-size:14.5px}
+th,td{text-align:left;padding:.6rem .8rem;border-top:1px solid var(--border);vertical-align:top}
+thead th{border-top:0;font-size:13px;color:var(--text-2);font-weight:600}
+tbody th{font-weight:600}
+td small{display:block;color:var(--text-2);font-size:12.5px}
+.cell{font-weight:600}
+.cell.warn{color:var(--amber)} .cell.good{color:var(--blue)} .cell.off{color:var(--text-2);font-weight:400}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:.6rem;margin-top:.8rem}
+.card{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:.8rem .9rem;font-size:14.5px}
+.card b{display:block} .card p{color:var(--text-2);font-size:13.5px;margin-top:.2rem}
+h3.sub{font-size:16px;margin:1.6rem 0 .1rem} .hint{color:var(--text-2);font-size:14px}
+.empty{color:var(--text-2);padding:.6rem 0}
+@media(max-width:560px){.need{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <a class="home" href="/">&larr; Library</a>
+  <h1>Needs you</h1>
+  <p class="age" id="age">Loading…</p>
+  <div id="stale"></div>
+  <div class="tiles" id="tiles"></div>
+  <section>
+    <div class="head"><h2>Waiting in your chats</h2><p>From the end of each chat's last reply</p></div>
+    <div class="filters" id="filters" role="group" aria-label="Show one kind"></div>
+    <div id="chats"></div>
+  </section>
+  <section>
+    <div class="head"><h2>Every triaged task</h2><p id="sum"></p></div>
+    <div id="ledger"></div>
+  </section>
+  <section>
+    <div class="head"><h2>What each project can reach</h2><p id="checked"></p></div>
+    <div class="scroll"><table><thead><tr><th>Project</th><th>GitHub</th><th>How freely its chats act</th><th>Agents in use</th></tr></thead><tbody id="projects"></tbody></table></div>
+    <h3 class="sub">Shared by every chat on this server</h3>
+    <p class="hint">These keys belong to the server, not to one project, so any chat here can use them.</p>
+    <div class="cards" id="machines"></div>
+    <h3 class="sub">Network</h3>
+    <div class="cards" id="network"></div>
+    <h3 class="sub">Agents</h3>
+    <div class="cards" id="agents"></div>
+  </section>
+</div>
+<script>
+const KIND = {approval:["✓","Approve"],access:["+","Give access"],data:["✎","Send info"],test:["▷","Test"],decision:["◇","Decide"],action:["→","Do"]};
+const STAGE = {lost:["⚠","Lost","not found where it should be"],"needs-brian":["⚑","Waiting on you",""],testing:["▷","Ready for you to test",""],
+  working:["●","Being worked on",""],queued:["○","Not started","no chat is on these yet"],yours:["◇","Your own errands","in Todoist, not agent work"]};
+const GIT = {push:["●","Can push","good"],read:["◐","Read only","off"],blocked:["✕","No access","warn"],local:["⌂","Not on GitHub","warn"],
+  none:["–","No git repo","off"],missing:["⚠","Folder missing","warn"]};
+const MODE = {"full-access":["▲","Acts without asking","warn"],auto:["◐","Asks for risky steps","good"],"auto-accept-edits":["◐","Edits freely, asks for commands","good"],
+  "approval-required":["■","Asks for everything","good"]};
+const NET = {open:["▲","Open","warn"],vpn:["●","Through a VPN","good"],blocked:["■","No network","good"]};
+const $ = id => document.getElementById(id);
+function el(tag, cls, ...kids){ const e=document.createElement(tag); if(cls) e.className=cls;
+  for(const k of kids) if(k!=null && k!=="") e.append(k); return e; }
+const mark = (m, extra) => el("span","cell "+m[2], m[0]+" "+m[1]+(extra||""));
+let kind = "all", data;
+
+function needRow(n){ const k=KIND[n.kind]||KIND.action, t=el("span","tag"); t.append(el("i","",k[0]),k[1]); return el("li","need "+n.kind,t,el("span","",n.text)); }
+
+function chats(){
+  const box=$("chats"); box.replaceChildren(); let shown=0;
+  for(const c of data.chats){
+    const ok=n=>kind==="all"||n.kind===kind;
+    const now=c.needs.filter(n=>n.level==="now"&&ok(n)), rest=c.needs.filter(n=>n.level!=="now"&&ok(n));
+    const prompts=c.prompts.filter(ok), failed=c.state==="failed"&&kind==="all";
+    if(!now.length&&!rest.length&&!prompts.length&&!failed) continue;
+    shown++;
+    const card=el("div","chat"+(prompts.length||failed?" blocked":""),el("div","chat-top",el("strong","",c.title),el("span","proj",c.project)));
+    const ul=el("ul");
+    for(const p of prompts) ul.append(needRow({kind:p.kind,text:"A prompt is open in this chat. It is stopped until you answer."}));
+    if(failed) ul.append(needRow({kind:"action",text:"Its last run stopped or failed. Open it and tell it to continue."}));
+    now.forEach(n=>ul.append(needRow(n))); card.append(ul);
+    if(rest.length){ const d=el("details","",el("summary","",rest.length+" later or optional")), u=el("ul"); rest.forEach(n=>u.append(needRow(n))); d.append(u); card.append(d); }
+    box.append(card);
+  }
+  if(!shown) box.append(el("p","empty","Nothing of this kind is waiting."));
+}
+
+function filters(){
+  const box=$("filters"); box.replaceChildren();
+  const all=data.chats.flatMap(c=>[...c.prompts,...c.needs.filter(n=>n.level==="now")]);
+  for(const [k,label,sym] of [["all","Everything",""],...Object.entries(KIND).map(([k,v])=>[k,v[1],v[0]+" "])]){
+    const n=k==="all"?all.length:all.filter(x=>x.kind===k).length; if(!n&&k!=="all") continue;
+    const b=el("button","",sym+label+" "+n); b.type="button"; b.setAttribute("aria-pressed",k===kind);
+    b.onclick=()=>{kind=k;filters();chats()}; box.append(b);
+  }
+}
+
+function ledgerView(){
+  const {counts,items}=data.ledger, box=$("ledger");
+  $("sum").textContent=counts.total+" triaged: "+counts.done+" done, "+(counts.dropped?counts.dropped+" dropped, ":"")+items.length+" open, "+counts.lost+" lost";
+  for(const [s,[sym,label,note]] of Object.entries(STAGE)){
+    const all=items.filter(i=>s==="yours"?i.yours:i.stage===s&&!i.yours); if(!all.length) continue;
+    const named=all.filter(i=>i.project!=="Personal"), personal=all.length-named.length;
+    const d=el("div","stage",el("h3","",sym+" "+label+" "+all.length+" ",note?el("small","",note):null));
+    for(const i of named){
+      const when=i.expected?el("span","when"+(i.late?" late":""),(i.late?"⚑ late, was due ":"expected ")+i.expected):el("span","when",i.days?i.days+" days here":"today");
+      d.append(el("div","task",el("span","",i.title),when,el("span","meta",[i.project,i.ask||i.outcome].filter(Boolean).join(" · "))));
+    }
+    if(personal) d.append(el("div","task",el("span","",personal+" personal, named only in your weekly review"),el("span","when","")));
+    box.append(d);
+  }
+}
+
+function access(){
+  const a=data.access;
+  $("checked").textContent="Tested "+ago(a.checked);
+  const rank={blocked:0,local:1,missing:1,read:2,push:3,none:4};
+  for(const p of [...a.projects].sort((x,y)=>(y.chats>0)-(x.chats>0)||rank[x.github.state]-rank[y.github.state])){
+    const modes=el("td"); Object.entries(p.modes).forEach(([m,n])=>modes.append(el("div","",mark(MODE[m]||["?",m,"off"],n>1?" ("+n+" chats)":""))));
+    if(!p.chats) modes.append(el("span","cell off","No open chats"));
+    $("projects").append(el("tr","",el("th","",p.name),el("td","",mark(GIT[p.github.state]),el("small","",p.github.detail)),modes,el("td","",p.providers.join(", ")||"–")));
+  }
+  for(const m of a.machines) $("machines").append(el("div","card",el("b","",m.name),mark(m.level==="root"?["▲","Full control (root)","warn"]:["●",m.level,"good"]),el("p","",m.note),el("p","",m.up?"● Answering now":"○ Not answering now")));
+  for(const n of a.network) $("network").append(el("div","card",el("b","",n.name),mark(NET[n.state]),el("p","",n.note)));
+  for(const p of a.providers) $("agents").append(el("div","card",el("b","",p.name),mark(p.guard?["■","Secrets blocked","good"]:["▲","Secrets not blocked","warn"]),el("p","",p.guard_note),el("p","","Tools: "+p.tools.join(", "))));
+}
+function ago(t){ const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000)); return m<2?"just now":m<90?m+" min ago":Math.round(m/60)+" h ago"; }
+
+fetch("/api/storage/_needs?key=snapshot",{cache:"no-store"}).then(r=>r.json()).then(r=>{
+  if(!r.value) throw 0;
+  data=JSON.parse(r.value); const c=data.ledger.counts;
+  $("age").textContent="Updated "+ago(data.generated);
+  if(Date.now()-new Date(data.generated)>40*60000) $("stale").append(el("p","stale","⚠ Out of date. The collector on the t3code server may have stopped, so this may be missing things."));
+  const now=data.chats.reduce((n,x)=>n+x.prompts.length+x.needs.filter(y=>y.level==="now").length,0);
+  for(const [n,label,hot] of [[now,"things to do in chats",now>0],[c["needs-brian"],"triaged tasks waiting on you",0],[c.testing,"ready to test",0],[c.working,"being worked on",0],[c.queued-data.ledger.items.filter(i=>i.yours).length,"not started",0],[c.lost,"lost",c.lost>0]])
+    $("tiles").append(el("div","tile"+(hot?" hot":""),el("b","",String(n)),el("span","",label)));
+  filters(); chats(); ledgerView(); access();
+}).catch(()=>{ $("age").textContent="No data yet. The collector on the t3code server hasn't posted a snapshot."; });
+</script>
+</body>
+</html>
