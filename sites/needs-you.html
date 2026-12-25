@@ -126,7 +126,7 @@ function el(tag, cls, ...kids){ const e=document.createElement(tag); if(cls) e.c
 const mark = (m, extra) => el("span","cell "+m[2], m[0]+" "+m[1]+(extra||""));
 let kind = "all", data;
 
-function link(url, cls, text){ const a=el("a",cls,text); if(/^https?:\/\//.test(url||"")){a.href=url;a.target="_blank";a.rel="noopener"} return a.href?a:el("span","",text); }
+function link(url, cls, text){ const a=el("a",cls,text); if(/^https?:\/\//.test(url||""))a.href=url; return a.href?a:el("span","",text); }
 function needRow(n, url){ const k=KIND[n.kind]||KIND.action, t=el("span","tag"); t.append(el("i","",k[0]),k[1]); return el("li","need "+n.kind,t,link(url,"",n.text)); }
 
 function chats(){
