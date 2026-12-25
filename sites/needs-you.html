@@ -33,6 +33,16 @@ h2{font-size:20px;letter-spacing:-.015em}
 .tile b{display:block;font-size:30px;line-height:1.1;font-variant-numeric:tabular-nums}
 .tile span{font-size:13.5px;color:var(--text-2)}
 .tile.hot{border:2px solid var(--amber)}
+button.tile{font:inherit;color:inherit;text-align:left;cursor:pointer}
+button.tile:hover,.chat a.open:hover,.task a:hover,a.pill:hover{text-decoration:underline}
+button.tile:hover{border-color:var(--text)}
+a.open,.task a,tbody a{color:inherit;text-decoration:none}
+a.open::after,.task a::after,tbody a::after{content:" ↗";color:var(--blue);font-weight:700}
+.need a{color:inherit;text-decoration:none}.need a:hover{text-decoration:underline}
+.pc{font-size:12.5px;font-weight:600;border:1px solid var(--border);border-radius:6px;padding:.05rem .4rem;color:var(--text-2)}
+.flash{outline:3px solid var(--blue);outline-offset:6px;border-radius:6px}
+.envs{color:var(--text-2);font-size:14px;margin-top:.2rem}
+h3.env{font-size:18px;margin:1.6rem 0 .5rem}h3.env:first-child{margin-top:0}
 section{margin-bottom:2.8rem}
 .head{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:.2rem 1rem;
  border-bottom:2px solid var(--text);padding-bottom:.4rem;margin-bottom:.9rem}
@@ -84,34 +94,28 @@ h3.sub{font-size:16px;margin:1.6rem 0 .1rem} .hint{color:var(--text-2);font-size
   <a class="home" href="/">&larr; Library</a>
   <h1>Needs you</h1>
   <p class="age" id="age">Loading…</p>
+  <p class="envs" id="sync"></p>
   <div id="stale"></div>
   <div class="tiles" id="tiles"></div>
   <section>
-    <div class="head"><h2>Waiting in your chats</h2><p>From the end of each chat's last reply</p></div>
+    <div class="head" id="waiting"><h2>Waiting in your chats</h2><p>From the end of each chat's last reply</p></div>
     <div class="filters" id="filters" role="group" aria-label="Show one kind"></div>
     <div id="chats"></div>
   </section>
   <section>
-    <div class="head"><h2>Every triaged task</h2><p id="sum"></p></div>
+    <div class="head" id="every"><h2>Every triaged task</h2><p id="sum"></p></div>
     <div id="ledger"></div>
   </section>
   <section>
     <div class="head"><h2>What each project can reach</h2><p id="checked"></p></div>
-    <div class="scroll"><table><thead><tr><th>Project</th><th>GitHub</th><th>How freely its chats act</th><th>Agents in use</th></tr></thead><tbody id="projects"></tbody></table></div>
-    <h3 class="sub">Shared by every chat on this server</h3>
-    <p class="hint">These keys belong to the server, not to one project, so any chat here can use them.</p>
-    <div class="cards" id="machines"></div>
-    <h3 class="sub">Network</h3>
-    <div class="cards" id="network"></div>
-    <h3 class="sub">Agents</h3>
-    <div class="cards" id="agents"></div>
+    <div id="access"></div>
   </section>
 </div>
 <script>
 const KIND = {approval:["✓","Approve"],access:["+","Give access"],data:["✎","Send info"],test:["▷","Test"],decision:["◇","Decide"],action:["→","Do"]};
 const STAGE = {lost:["⚠","Lost","not found where it should be"],"needs-brian":["⚑","Waiting on you",""],testing:["▷","Ready for you to test",""],
-  working:["●","Being worked on",""],queued:["○","Not started","no chat is on these yet"],yours:["◇","Your own errands","in Todoist, not agent work"]};
-const GIT = {push:["●","Can push","good"],read:["◐","Read only","off"],blocked:["✕","No access","warn"],local:["⌂","Not on GitHub","warn"],
+  working:["●","Being worked on",""],queued:["○","Not started","open one to start a chat with it filled in"],yours:["◇","Your own errands","in Todoist, not agent work"]};
+const GIT = {push:["●","Can push","good"],read:["◐","Read only","off"],blocked:["✕","No access","warn"],relay:["●","Copied by the PC","good"],local:["⌂","Not on GitHub","warn"],
   none:["–","No git repo","off"],missing:["⚠","Folder missing","warn"]};
 const MODE = {"full-access":["▲","Acts without asking","warn"],auto:["◐","Asks for risky steps","good"],"auto-accept-edits":["◐","Edits freely, asks for commands","good"],
   "approval-required":["■","Asks for everything","good"]};
@@ -122,7 +126,8 @@ function el(tag, cls, ...kids){ const e=document.createElement(tag); if(cls) e.c
 const mark = (m, extra) => el("span","cell "+m[2], m[0]+" "+m[1]+(extra||""));
 let kind = "all", data;
 
-function needRow(n){ const k=KIND[n.kind]||KIND.action, t=el("span","tag"); t.append(el("i","",k[0]),k[1]); return el("li","need "+n.kind,t,el("span","",n.text)); }
+function link(url, cls, text){ const a=el("a",cls,text); if(/^https?:\/\//.test(url||"")){a.href=url;a.target="_blank";a.rel="noopener"} return a.href?a:el("span","",text); }
+function needRow(n, url){ const k=KIND[n.kind]||KIND.action, t=el("span","tag"); t.append(el("i","",k[0]),k[1]); return el("li","need "+n.kind,t,link(url,"",n.text)); }
 
 function chats(){
   const box=$("chats"); box.replaceChildren(); let shown=0;
@@ -132,12 +137,12 @@ function chats(){
     const prompts=c.prompts.filter(ok), failed=c.state==="failed"&&kind==="all";
     if(!now.length&&!rest.length&&!prompts.length&&!failed) continue;
     shown++;
-    const card=el("div","chat"+(prompts.length||failed?" blocked":""),el("div","chat-top",el("strong","",c.title),el("span","proj",c.project)));
+    const card=el("div","chat"+(prompts.length||failed?" blocked":""),el("div","chat-top",el("strong","",link(c.url,"open",c.title)),el("span","proj",c.project),c.env!=="Server"?el("span","pc","on the "+c.env):null));
     const ul=el("ul");
-    for(const p of prompts) ul.append(needRow({kind:p.kind,text:"A prompt is open in this chat. It is stopped until you answer."}));
-    if(failed) ul.append(needRow({kind:"action",text:"Its last run stopped or failed. Open it and tell it to continue."}));
-    now.forEach(n=>ul.append(needRow(n))); card.append(ul);
-    if(rest.length){ const d=el("details","",el("summary","",rest.length+" later or optional")), u=el("ul"); rest.forEach(n=>u.append(needRow(n))); d.append(u); card.append(d); }
+    for(const p of prompts) ul.append(needRow({kind:p.kind,text:"A prompt is open in this chat. It is stopped until you answer."},c.url));
+    if(failed) ul.append(needRow({kind:"action",text:"Its last run stopped or failed. Open it and tell it to continue."},c.url));
+    now.forEach(n=>ul.append(needRow(n,c.url))); card.append(ul);
+    if(rest.length){ const d=el("details","",el("summary","",rest.length+" later or optional")), u=el("ul"); rest.forEach(n=>u.append(needRow(n,c.url))); d.append(u); card.append(d); }
     box.append(card);
   }
   if(!shown) box.append(el("p","empty","Nothing of this kind is waiting."));
@@ -159,41 +164,53 @@ function ledgerView(){
   for(const [s,[sym,label,note]] of Object.entries(STAGE)){
     const all=items.filter(i=>s==="yours"?i.yours:i.stage===s&&!i.yours); if(!all.length) continue;
     const named=all.filter(i=>i.project!=="Personal"), personal=all.length-named.length;
-    const d=el("div","stage",el("h3","",sym+" "+label+" "+all.length+" ",note?el("small","",note):null));
+    const d=el("div","stage"); d.id="stage-"+s; d.append(el("h3","",sym+" "+label+" "+all.length+" ",note?el("small","",note):""));
     for(const i of named){
       const when=i.expected?el("span","when"+(i.late?" late":""),(i.late?"⚑ late, was due ":"expected ")+i.expected):el("span","when",i.days?i.days+" days here":"today");
-      d.append(el("div","task",el("span","",i.title),when,el("span","meta",[i.project,i.ask||i.outcome].filter(Boolean).join(" · "))));
+      d.append(el("div","task",el("span","",link(i.url,"",i.title)),when,el("span","meta",[i.project,i.ask||i.outcome].filter(Boolean).join(" · "))));
     }
     if(personal) d.append(el("div","task",el("span","",personal+" personal, named only in your weekly review"),el("span","when","")));
     box.append(d);
   }
 }
 
-function access(){
-  const a=data.access;
-  $("checked").textContent="Tested "+ago(a.checked);
-  const rank={blocked:0,local:1,missing:1,read:2,push:3,none:4};
+function accessFor(d, box){
+  const a=d.access, rank={blocked:0,local:1,missing:1,read:2,push:3,relay:3,none:4}, body=el("tbody");
+  box.append(el("h3","env",d.env==="PC"?"On the PC":"On the server"));
   for(const p of [...a.projects].sort((x,y)=>(y.chats>0)-(x.chats>0)||rank[x.github.state]-rank[y.github.state])){
     const modes=el("td"); Object.entries(p.modes).forEach(([m,n])=>modes.append(el("div","",mark(MODE[m]||["?",m,"off"],n>1?" ("+n+" chats)":""))));
     if(!p.chats) modes.append(el("span","cell off","No open chats"));
-    $("projects").append(el("tr","",el("th","",p.name),el("td","",mark(GIT[p.github.state]),el("small","",p.github.detail)),modes,el("td","",p.providers.join(", ")||"–")));
+    const name=p.github.repo?link("https://github.com/"+p.github.repo,"",p.name):p.name;
+    body.append(el("tr","",el("th","",name),el("td","",mark(GIT[p.github.state]),el("small","",p.github.detail)),modes,el("td","",p.providers.join(", ")||"–")));
   }
-  for(const m of a.machines) $("machines").append(el("div","card",el("b","",m.name),mark(m.level==="root"?["▲","Full control (root)","warn"]:["●",m.level,"good"]),el("p","",m.note),el("p","",m.up?"● Answering now":"○ Not answering now")));
-  for(const n of a.network) $("network").append(el("div","card",el("b","",n.name),mark(NET[n.state]),el("p","",n.note)));
-  for(const p of a.providers) $("agents").append(el("div","card",el("b","",p.name),mark(p.guard?["■","Secrets blocked","good"]:["▲","Secrets not blocked","warn"]),el("p","",p.guard_note),el("p","","Tools: "+p.tools.join(", "))));
+  const head=el("tr"); ["Project","GitHub","How freely its chats act","Agents in use"].forEach(t=>head.append(el("th","",t)));
+  box.append(el("div","scroll",el("table","",el("thead","",head),body)));
+  const cards=(title,hint,items)=>{ box.append(el("h3","sub",title)); if(hint) box.append(el("p","hint",hint)); const c=el("div","cards"); c.append(...items); box.append(c); };
+  cards("Shared by every chat there","These keys belong to the machine, not to one project, so any chat on it can use them.",
+    a.machines.map(m=>el("div","card",el("b","",m.name),mark(/root|admin/.test(m.level)?["▲",m.level==="root"?"Full control (root)":m.level,"warn"]:["●",m.level,"good"]),el("p","",m.note),el("p","",m.up?"● Answering now":"○ Not answering now"))));
+  cards("Network","",a.network.map(n=>el("div","card",el("b","",n.name),mark(NET[n.state]),el("p","",n.note))));
+  cards("Agents","",a.providers.map(p=>el("div","card",el("b","",p.name),mark(p.guard?["■","Secrets blocked","good"]:["▲","Secrets not blocked","warn"]),el("p","",p.guard_note),el("p","","Tools: "+p.tools.join(", ")))));
 }
+function go(id){ const t=$(id); if(!t) return; t.scrollIntoView({behavior:matchMedia("(prefers-reduced-motion: reduce)").matches?"auto":"smooth",block:"start"}); t.classList.add("flash"); setTimeout(()=>t.classList.remove("flash"),1600); }
+function syncLine(d){ const s=d.agent_sync, who=d.env==="PC"?"PC":"Server"; if(!s) return who+": agent settings not synced yet";
+  return who+": "+(s.ok?"● agent settings in sync":"⚠ agent settings need a look: "+(s.message||"see the sync log"))+" ("+ago(s.at)+")"; }
 function ago(t){ const m=Math.max(0,Math.round((Date.now()-new Date(t))/60000)); return m<2?"just now":m<90?m+" min ago":Math.round(m/60)+" h ago"; }
 
-fetch("/api/storage/_needs?key=snapshot",{cache:"no-store"}).then(r=>r.json()).then(r=>{
-  if(!r.value) throw 0;
-  data=JSON.parse(r.value); const c=data.ledger.counts;
-  $("age").textContent="Updated "+ago(data.generated);
-  if(Date.now()-new Date(data.generated)>40*60000) $("stale").append(el("p","stale","⚠ Out of date. The collector on the t3code server may have stopped, so this may be missing things."));
-  const now=data.chats.reduce((n,x)=>n+x.prompts.length+x.needs.filter(y=>y.level==="now").length,0);
-  for(const [n,label,hot] of [[now,"things to do in chats",now>0],[c["needs-brian"],"triaged tasks waiting on you",0],[c.testing,"ready to test",0],[c.working,"being worked on",0],[c.queued-data.ledger.items.filter(i=>i.yours).length,"not started",0],[c.lost,"lost",c.lost>0]])
-    $("tiles").append(el("div","tile"+(hot?" hot":""),el("b","",String(n)),el("span","",label)));
-  filters(); chats(); ledgerView(); access();
-}).catch(()=>{ $("age").textContent="No data yet. The collector on the t3code server hasn't posted a snapshot."; });
+const load=key=>fetch("/api/storage/_needs?key="+key,{cache:"no-store"}).then(r=>r.json()).then(r=>r.value?JSON.parse(r.value):null).catch(()=>null);
+Promise.all([load("snapshot"),load("snapshot-pc")]).then(([d,pc])=>{
+  if(!d) throw 0;
+  data=d; const c=d.ledger.counts, yours=d.ledger.items.filter(i=>i.yours).length;
+  if(pc){ const order=["blocked","failed","your-turn","working","idle"]; d.chats=[...d.chats,...pc.chats].sort((x,y)=>order.indexOf(x.state)-order.indexOf(y.state)); }
+  $("age").textContent="Server updated "+ago(d.generated)+". "+(pc?"PC updated "+ago(pc.generated)+(Date.now()-new Date(pc.generated)>40*60000?" (it may be asleep)":"")+".":"No data from the PC yet.");
+  $("sync").textContent=[d,pc].filter(Boolean).map(syncLine).join(" · ");
+  if(Date.now()-new Date(d.generated)>40*60000) $("stale").append(el("p","stale","⚠ Out of date. The collector on the t3code server may have stopped, so this may be missing things."));
+  const now=d.chats.reduce((n,x)=>n+x.prompts.length+x.needs.filter(y=>y.level==="now").length,0);
+  for(const [n,label,hot,to] of [[now,"things to do in chats",now>0,"waiting"],[c["needs-brian"],"triaged tasks waiting on you",0,"stage-needs-brian"],[c.testing,"ready to test",0,"stage-testing"],[c.working,"being worked on",0,"stage-working"],[c.queued-yours,"not started",0,"stage-queued"],[c.lost,"lost",c.lost>0,c.lost?"stage-lost":"every"]]){
+    const b=el("button","tile"+(hot?" hot":""),el("b","",String(n)),el("span","",label)); b.type="button"; b.onclick=()=>go(to); $("tiles").append(b); }
+  filters(); chats(); ledgerView();
+  $("checked").textContent="GitHub tested "+ago(d.access.checked);
+  [d,pc].filter(Boolean).forEach(x=>accessFor(x,$("access")));
+}).catch(e=>{ $("age").textContent="No data yet. The collector on the t3code server hasn't posted a snapshot."; console.error(e); });
 </script>
 </body>
 </html>
