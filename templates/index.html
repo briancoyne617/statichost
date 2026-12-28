@@ -36,6 +36,10 @@
           {% if shell_version >= (0, 1, 65) %}
           <a href="shell://home-assistant"><svg aria-hidden="true"><use href="#i-house"/></svg>Home Assistant</a>
           {% endif %}
+          {# Bedtime by day: the test, and "Emily's Mac and the computers" (Shell 0.1.92+). #}
+          {% if shell_version >= (0, 1, 72) %}
+          <a href="shell://bedtime"><svg aria-hidden="true"><use href="#i-shield-lock"/></svg>Bedtime</a>
+          {% endif %}
           {% endif %}
           <a href="/servers"><svg aria-hidden="true"><use href="#i-terminal"/></svg>Dev</a>
         </nav>
