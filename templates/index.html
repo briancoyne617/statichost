@@ -48,7 +48,8 @@
   </header>
 
   <section class="phone" aria-label="Shortcuts">
-    <div class="phone-grid{% if is_shell %} phone-grid-shell{% endif %}">
+    <style>.phone-grid.pending{visibility:hidden;animation:phone-reveal 0s 1s forwards}@keyframes phone-reveal{to{visibility:visible}}</style>
+    <div class="phone-grid{% if is_shell %} phone-grid-shell{% endif %} pending">
       {% if is_shell %}
       <a class="phone-tile" href="shell://messages" style="--tile:var(--st-warn)" aria-label="Messages" title="Messages"><svg aria-hidden="true"><use href="#i-chat"/></svg></a>
       <a class="phone-tile" href="shell://browser" style="--tile:var(--accent-2)" aria-label="Browser" title="Browser"><svg aria-hidden="true"><use href="#i-globe"/></svg></a>
@@ -109,19 +110,38 @@
       a.appendChild(letter);
       return a;
     }
-    const webReady = fetch(KEY_URL + '?key=' + WEB_KEY).then((r) => r.json()).then((d) => {
-      const list = d && d.value ? JSON.parse(d.value) : [];
-      if (!Array.isArray(list)) return;
-      webTiles = list.filter((e) => e && typeof e.url === 'string');
+    /* The saved order and web tiles live on the server; a copy in this browser lets the first paint already
+       show them in place (the grid stays hidden until then), so tiles never jump from the default order. */
+    const CACHE = 'shellHomeTiles';
+    function setWeb(list) {
+      grid.querySelectorAll('.phone-web').forEach((t) => t.remove());
+      webTiles = (Array.isArray(list) ? list : []).filter((e) => e && typeof e.url === 'string');
       webTiles.forEach((e) => { const t = webTile(e); if (t) grid.appendChild(t); });
-    }).catch(() => {});
-    webReady.then(() => fetch(KEY_URL + '?key=phone_tile_order')).then((r) => r.json()).then((d) => {
-      const order = d && d.value ? JSON.parse(d.value) : [];
+    }
+    function applyOrder(order) {
       if (!Array.isArray(order) || !order.length) return;
       const rank = (t) => { const i = order.indexOf(id(t)); return i < 0 ? order.length : i; };
-      tiles().map((t, i) => [t, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).forEach(([t]) => grid.appendChild(t));
-    }).catch(() => {});
+      const now = tiles();
+      const sorted = now.map((t, i) => [t, i]).sort((a, b) => rank(a[0]) - rank(b[0]) || a[1] - b[1]).map(([t]) => t);
+      if (sorted.some((t, i) => t !== now[i])) sorted.forEach((t) => grid.appendChild(t));
+    }
+    let cached = null;
+    try { cached = JSON.parse(localStorage.getItem(CACHE) || 'null'); } catch (e) { cached = null; }
+    if (cached && typeof cached === 'object') { setWeb(cached.web); applyOrder(cached.order); }
+    if (cached) grid.classList.remove('pending');
+    const get = (key) => fetch(KEY_URL + '?key=' + key).then((r) => r.json()).then((d) => (d && d.value ? JSON.parse(d.value) : null));
+    Promise.all([get(WEB_KEY).catch(() => undefined), get('phone_tile_order').catch(() => undefined)]).then(([web, order]) => {
+      const next = { web: web === undefined ? (cached && cached.web) || [] : (Array.isArray(web) ? web : []),
+                     order: order === undefined ? (cached && cached.order) || [] : (Array.isArray(order) ? order : []) };
+      if (!cached || JSON.stringify(cached.web || []) !== JSON.stringify(next.web)) setWeb(next.web);
+      applyOrder(next.order);
+      try { localStorage.setItem(CACHE, JSON.stringify(next)); } catch (e) { /* no copy; the server still has it */ }
+    }).catch(() => {}).then(() => grid.classList.remove('pending'));
+    function remember() {
+      try { localStorage.setItem(CACHE, JSON.stringify({ web: webTiles, order: tiles().map(id) })); } catch (e) { /* fine */ }
+    }
     function save() {
+      remember();
       fetch(KEY_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ key: 'phone_tile_order', value: JSON.stringify(tiles().map(id)) }) }).catch(() => {});
     }
