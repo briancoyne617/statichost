@@ -37,6 +37,16 @@
 .phone-tile:hover{border-color:var(--tile,var(--accent))}
 .phone-tile:focus-visible{outline:3px solid var(--tile,var(--accent));outline-offset:2px}
 
+/* ---- A held tile's menu (Shell) ---------------------------------------------------------------------- */
+.phone-hold{border:1.5px solid var(--border);border-radius:16px;background:var(--surface);color:var(--text);
+  padding:1rem;width:min(320px,calc(100vw - 3rem));box-shadow:0 12px 40px rgba(0,0,0,.35)}
+.phone-hold::backdrop{background:rgba(0,0,0,.45)}
+.phone-hold h2{margin:0 0 .6rem;font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.phone-hold button{display:block;width:100%;min-height:48px;padding:0 .75rem;font:inherit;font-size:16px;text-align:left;
+  color:var(--text);background:none;border:0;border-top:1px solid var(--border);cursor:pointer}
+.phone-hold button:hover,.phone-hold button:focus-visible{color:var(--accent)}
+.phone-hold button:focus-visible{outline:3px solid var(--accent);outline-offset:-3px;border-radius:8px}
+
 /* ---- Featured runbook ----------------------------------------------------------------------------- */
 .runbook{background:color-mix(in srgb,var(--st-live) 17%,var(--surface));color:var(--text);
   border:1.5px solid color-mix(in srgb,var(--st-live) 45%,var(--border));border-left:7px solid var(--st-live)}

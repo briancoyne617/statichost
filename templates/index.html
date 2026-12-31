@@ -59,7 +59,7 @@
       {# Kitchen and Needs you: their own tiles instead of Library cards, in every browser (Brian, 2026-12-31). #}
       <a class="phone-tile" href="/view/kitchen/kitchen.html" style="--tile:var(--st-warn)" aria-label="Kitchen" title="Kitchen"><svg aria-hidden="true"><use href="#i-kitchen"/></svg></a>
       {% if is_shell %}
-      <a class="phone-tile" href="shell://t3code" style="--tile:var(--st-live)" aria-label="T3 Code" title="T3 Code"><svg aria-hidden="true"><use href="#i-terminal"/></svg></a>
+      <a class="phone-tile" href="shell://t3code" data-web="http://t3code.lan:3773/" style="--tile:var(--st-live)" aria-label="T3 Code" title="T3 Code"><svg aria-hidden="true"><use href="#i-terminal"/></svg></a>
       {% endif %}
       <a class="phone-tile" href="/view/needs-you.html" style="--tile:var(--accent-2)" aria-label="Needs you" title="Needs you"><svg aria-hidden="true"><use href="#i-hand"/></svg></a>
       {% if is_shell %}
@@ -80,7 +80,9 @@
      Done keeps the order on this server (storage key home/phone_tile_order), so it survives a reinstall.
      Tiles the saved order doesn't know (new ones) keep their place after the known ones.
      Web pages added from Shell's browser (Page tools > Add to Home screen, 2026-12-23) are tiles too,
-     kept under home/phone_web_tiles as [{url, title}]; arranging mode gives them an × to remove them. */
+     kept under home/phone_web_tiles as [{url, title}]; arranging mode gives them an × to remove them.
+     In Shell 0.1.106+ a tile with a web address opens as a page of its own, so holding it first asks: open
+     it as a browser tab instead, or rearrange (Brian, 2026-12-31). */
   (function () {
     const grid = document.querySelector('.phone-grid');
     if (!grid) return;
@@ -182,11 +184,38 @@
       });
     }
     done.addEventListener('click', () => setArranging(false));
+    /* The held tile's menu, where Shell can open a browser tab on request (shell://browser-tab). */
+    const TABS = {{ 'true' if is_shell and shell_version >= (0, 1, 106) else 'false' }};
+    const webAddress = (t) => {
+      const raw = t.dataset.web || id(t);
+      try { const u = new URL(raw, location.href); return u.protocol === 'http:' || u.protocol === 'https:' ? u.href : null; } catch (e) { return null; }
+    };
+    const menu = document.createElement('dialog');
+    menu.className = 'phone-hold';
+    menu.innerHTML = '<h2></h2><button type="button" data-act="tab">Open in browser tab</button><button type="button" data-act="arrange">Rearrange tiles</button><button type="button" data-act="">Cancel</button>';
+    grid.after(menu);
+    let menuUrl = null, menuAt = 0;
+    menu.addEventListener('click', (e) => {
+      // The finger that opened the menu lifts over it: that is not a choice.
+      if (Date.now() - menuAt < 350) return;
+      const b = e.target.closest('button');
+      if (!b && e.target !== menu) return;
+      menu.close();
+      if (b && b.dataset.act === 'tab') location.href = 'shell://browser-tab?url=' + encodeURIComponent(menuUrl);
+      if (b && b.dataset.act === 'arrange') setArranging(true);
+    });
+    function hold(t) {
+      menuUrl = TABS ? webAddress(t) : null;
+      if (!menuUrl) { setArranging(true); return; }
+      menu.querySelector('h2').textContent = t.getAttribute('aria-label') || menuUrl;
+      menuAt = Date.now();
+      menu.showModal();
+    }
     let timer = null, startX = 0, startY = 0, held = false;
     grid.addEventListener('pointerdown', (e) => {
       const t = e.target.closest('.phone-tile'); if (!t || arranging) return;
       held = false; startX = e.clientX; startY = e.clientY;
-      timer = setTimeout(() => { held = true; setArranging(true); if (navigator.vibrate) navigator.vibrate(20); }, 550);
+      timer = setTimeout(() => { held = true; hold(t); if (navigator.vibrate) navigator.vibrate(20); }, 550);
     });
     const cancel = () => { clearTimeout(timer); timer = null; };
     grid.addEventListener('pointermove', (e) => { if (timer && Math.hypot(e.clientX - startX, e.clientY - startY) > 10) cancel(); });
