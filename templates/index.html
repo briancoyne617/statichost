@@ -55,8 +55,13 @@
       {% endif %}
       <a class="phone-tile" href="http://192.168.0.222:8080" style="--tile:var(--st-queued)" aria-label="Stacks" title="Stacks"><svg aria-hidden="true"><use href="#i-play"/></svg></a>
       <a class="phone-tile" href="http://192.168.0.224:8077" style="--tile:var(--accent)" aria-label="AutoShopper" title="AutoShopper"><svg aria-hidden="true"><use href="#i-autoshopper"/></svg></a>
+      {# Kitchen and Needs you: their own tiles instead of Library cards, in every browser (Brian, 2026-12-31). #}
+      <a class="phone-tile" href="/view/kitchen/kitchen.html" style="--tile:var(--st-warn)" aria-label="Kitchen" title="Kitchen"><svg aria-hidden="true"><use href="#i-kitchen"/></svg></a>
       {% if is_shell %}
       <a class="phone-tile" href="shell://t3code" style="--tile:var(--st-live)" aria-label="T3 Code" title="T3 Code"><svg aria-hidden="true"><use href="#i-terminal"/></svg></a>
+      {% endif %}
+      <a class="phone-tile" href="/view/needs-you.html" style="--tile:var(--accent-2)" aria-label="Needs you" title="Needs you"><svg aria-hidden="true"><use href="#i-hand"/></svg></a>
+      {% if is_shell %}
       {# Household Ledger (Docker VM, its own home CA): opens in Shell's browser, which trusts that CA (Brian, 2026-12-30). #}
       <a class="phone-tile" href="https://192.168.0.222:8446/" style="--tile:var(--st-warn)" aria-label="Household Ledger" title="Household Ledger"><svg aria-hidden="true"><use href="#i-ledger"/></svg></a>
       {# Shell's own tools, after the pages (Shell's two-finger swipe stops only at the pages). #}
