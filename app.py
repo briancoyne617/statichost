@@ -47,7 +47,11 @@ CONTENT_DIR = Path(os.environ.get("CONTENT_DIR", "./content")).resolve()
 MANIFEST = CONTENT_DIR / "_manifest.json"
 STORAGE = CONTENT_DIR / "_storage.json"
 SITE_TITLE = os.environ.get("SITE_TITLE", "Library")
-RUNBOOK_URL = "http://192.168.0.227:8123/local/ha-runbook-7f3a91c4.html"
+# The home runbook: served here (see `runbook()`), so Shell opens it in place and no browser keeps an old copy.
+# Its file is put straight in CONTENT_DIR by ~/.local/share/ha-runbook/publish.sh on the t3code VM and must
+# stay out of this repo: it describes the whole home network.
+RUNBOOK_URL = "/runbook"
+RUNBOOK_FILE = CONTENT_DIR / "_runbook.html"
 _REPO_ROOT = Path(__file__).parent
 DEPLOY_SCRIPT = _REPO_ROOT / "scripts" / "deploy.sh"
 SITES_DIR = _REPO_ROOT / "sites"
@@ -884,6 +888,15 @@ async def pipeline_trash(request: Request):
     page["trash-log"] = json.dumps(log[:200])       # who trashed what, newest first
     _save_storage(data)
     return JSONResponse({"ok": True, "id": cid})
+
+
+@app.get("/runbook")
+async def runbook():
+    """The home runbook. `no-cache`: every open checks for a newer one (Brian, 2026-12-31: the phone kept
+    showing an old copy); Shell's own offline copy still works."""
+    if not RUNBOOK_FILE.is_file():
+        return JSONResponse({"error": "not found"}, status_code=404)
+    return FileResponse(RUNBOOK_FILE, headers={"Cache-Control": "no-cache"})
 
 
 @app.get("/view/{path:path}")
