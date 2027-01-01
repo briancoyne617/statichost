@@ -18,3 +18,16 @@ services:
       # Shared secret (HMAC key): lets the pipeline verify that a trash command was
       # requested by a signed-in Jellyfin administrator. Read-only; never served.
       - /home/bc/stacks/deploy/secrets/pipeline-admin.key:/run/pipeline-admin/key:ro
+
+  # The same Library over HTTPS (port 8447), for pages that need the microphone or camera.
+  # See https/Caddyfile; scripts/deploy.sh makes the self-signed certificate on first deploy.
+  library-https:
+    image: caddy:2.8
+    container_name: library-https
+    restart: unless-stopped
+    depends_on: [library]
+    ports:
+      - "8447:8447"
+    volumes:
+      - ./https/Caddyfile:/etc/caddy/Caddyfile:ro
+      - /home/bc/statichost-https:/certs:ro

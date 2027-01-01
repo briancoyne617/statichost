@@ -1,0 +1,19 @@
+# HTTPS for the Library on port 8447, so hosted pages can use the microphone and camera:
+# browsers only allow those on secure (https) pages, and the Library itself is plain http on 8088.
+#
+# The certificate is a long-lived self-signed one that scripts/deploy.sh creates on the VM the first
+# time (in /home/bc/statichost-https; the key never goes in git). A browser asks to trust it once:
+# Shell's Trust button remembers it by fingerprint, desktop browsers show Advanced > Continue.
+# Nothing is fetched from the internet.
+{
+	admin off
+	auto_https off
+	# Clients connecting by IP send no server name; use the certificate made for the VM's address.
+	default_sni 192.168.0.222
+}
+
+https://:8447 {
+	tls /certs/cert.pem /certs/key.pem
+	encode gzip
+	reverse_proxy library:8080
+}

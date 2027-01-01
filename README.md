@@ -63,6 +63,12 @@ To stop running docker with `sudo` at all: `sudo usermod -aG docker $USER`, then
 ## Notes
 
 - Content is served read-only via `/view/<path>`, resolved inside the content dir — no traversal out.
+- **HTTPS on port 8447** (`library-https`, see `https/Caddyfile`): the same Library behind Caddy,
+  for pages that need the microphone or camera, which browsers only allow on https pages (e.g.
+  `https://192.168.0.222:8447/view/keylight.html`). `scripts/deploy.sh` makes a self-signed
+  certificate once on the VM (`/home/bc/statichost-https`, never in git). Each browser trusts it
+  once: Shell's Trust button, or Advanced > Continue on a computer. Shell remembers the exact
+  certificate, so don't regenerate it without reason.
 - **No authentication.** LAN-only; reach it over WireGuard rather than a port-forward. If it ever
   needs to be public, put Caddy in front for HTTPS + basic-auth.
 - Backing up is `cp -r` — it's files plus one small JSON.
