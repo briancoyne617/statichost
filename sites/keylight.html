@@ -77,6 +77,12 @@ button { cursor: pointer; }
 .icon-btn:hover { border-color: var(--faint); }
 .home-link { flex: none; height: 32px; display: inline-flex; align-items: center; padding: 0 12px; border: 1px solid var(--rule); border-radius: 16px; background: var(--panel); color: var(--muted); font-family: var(--display); font-size: 13px; letter-spacing: .06em; text-decoration: none; }
 .home-link:hover { color: var(--fg); border-color: var(--faint); }
+.drawer select, .drawer input[type=range] { width: 100%; min-width: 0; box-sizing: border-box; }
+a.btn { display: inline-block; text-decoration: none; color: inherit; }
+a.btn.primary { color: var(--hit-ink); }
+.secure-more { color: var(--muted); font-size: 13px; }
+.secure-more summary { cursor: pointer; color: var(--hit); text-decoration: underline; text-underline-offset: 3px; }
+.secure-more[open] summary { margin-bottom: 6px; }
 .secure-help { display: grid; gap: 6px; margin: 0; padding: 0 0 0 18px; color: var(--muted); font-size: 13px; line-height: 1.4; }
 .secure-help code { font-family: ui-monospace, monospace; font-size: 12px; color: var(--fg); overflow-wrap: anywhere; }
 .copy { margin-left: 6px; padding: 1px 8px; border: 1px solid var(--rule); border-radius: 8px; background: var(--panel); font-size: 12px; }
@@ -195,7 +201,8 @@ select { background: var(--night); border: 1px solid var(--rule); border-radius:
 
 /* settings drawer */
 .drawer {
-  position: absolute; top: 0; right: 0; bottom: 0; z-index: 6; width: min(380px, 100%); overflow: auto;
+  position: absolute; top: 0; right: 0; bottom: 0; z-index: 6; width: min(380px, 100%); overflow: hidden auto;
+  box-sizing: border-box; grid-template-columns: minmax(0, 1fr);  /* padding inside the width, so it never spills off a phone */
   background: var(--panel); border-left: 1px solid var(--rule); display: grid; gap: 14px; align-content: start;
   padding-block: 16px; padding-left: 16px; padding-right: max(16px, env(safe-area-inset-right, 0px));
   box-shadow: -20px 0 40px rgba(0,0,0,.45);
@@ -215,6 +222,11 @@ output { font-family: var(--display); font-variant-numeric: tabular-nums; }
   .brand span { display: none; }
   .home-link { padding: 0 11px; }
   .home-link span { display: none; }
+}
+@media (max-width: 400px) {
+  .topbar { gap: 8px; }
+  .brand b { letter-spacing: .08em; }
+  .chip .meter { display: none; }
   .hud .big { font-size: 22px; }
   .hud .left, .hud .right { min-width: 5.5em; }
   .coach { top: 74px; font-size: 13.5px; }
@@ -299,11 +311,15 @@ output { font-family: var(--display); font-variant-numeric: tabular-nums; }
           <div class="mic-card" id="micCard">
             <div class="live" id="micLive">Microphone is off</div>
             <p id="micHelp">Turn it on so the game can hear your keyboard. Put the M-10's speaker within a metre of this computer.</p>
-            <ol class="secure-help" id="micSecure" hidden>
-              <li>In Chrome or Edge, open <code id="flagUrl">chrome://flags/#unsafely-treat-insecure-origin-as-secure</code><button class="copy" type="button" data-copy="flagUrl">Copy</button> in the address bar (Edge: start it with edge:// instead).</li>
-              <li>In the box, add <code id="originTxt">this address</code><button class="copy" type="button" data-copy="originTxt">Copy</button>, set it to Enabled and press Relaunch.</li>
-            </ol>
+            <details class="secure-more" id="micSecure" hidden>
+              <summary id="secureSummary">Or keep this address: change a browser setting (Chrome or Edge)</summary>
+              <ol class="secure-help">
+                <li>Open <code id="flagUrl">chrome://flags/#unsafely-treat-insecure-origin-as-secure</code><button class="copy" type="button" data-copy="flagUrl">Copy</button> in the address bar (Edge: start it with edge:// instead).</li>
+                <li>In the box, add <code id="originTxt">this address</code><button class="copy" type="button" data-copy="originTxt">Copy</button>, set it to Enabled and press Relaunch.</li>
+              </ol>
+            </details>
             <div class="row">
+              <a class="btn primary" id="secureLink" hidden>Open the secure address</a>
               <button class="btn primary" id="micBtn" type="button">Turn on microphone</button>
               <button class="linkish" id="micMore" type="button">Tuning and delay</button>
             </div>
@@ -351,6 +367,14 @@ output { font-family: var(--display); font-variant-numeric: tabular-nums; }
     <!-- settings drawer -->
     <aside class="drawer" id="drawer" hidden aria-label="Mic settings and tuning">
       <header><h2>Mic and tuning</h2><button class="icon-btn" id="closeSettings" type="button" aria-label="Close">✕</button></header>
+      <div class="mic-card" id="dMicCard">
+        <div class="live" id="dMicLive">Microphone is off</div>
+        <p id="dMicHelp">Turn it on to tune the game and test your keyboard.</p>
+        <div class="row">
+          <button class="btn primary" id="dMicBtn" type="button">Turn on microphone</button>
+          <a class="btn primary" id="dSecureLink" hidden>Open the secure address</a>
+        </div>
+      </div>
       <div class="field">
         <label for="devSel">Microphone</label>
         <select id="devSel"><option value="">Default microphone</option></select>
@@ -499,6 +523,9 @@ const DEFAULTS = { lowMidi: 53, tuneCents: 0, tuned: false, latency: 60, sensiti
 const DEVICE_ONLY = ['deviceId', 'latency'];
 const CONTENT_PATH = (location.pathname.match(/^\/view\/(.+)$/) || [])[1] || null;
 const STORE_URL = CONTENT_PATH && `/api/storage/${encodeURI(CONTENT_PATH)}`;
+// The Library also answers over https on port 8447 (self-signed certificate, trusted once per
+// browser), which is what the microphone needs. Same server behind it, so settings carry over.
+const SECURE_URL = CONTENT_PATH && location.protocol === 'http:' ? `https://${location.hostname}:8447${location.pathname}` : null;
 const S = (() => { try { return Object.assign({}, DEFAULTS, JSON.parse(localStorage.getItem('m10-keylight') || '{}')); } catch (e) { return Object.assign({}, DEFAULTS); } })();
 let pushTimer = 0;
 function saveLocal() { try { localStorage.setItem('m10-keylight', JSON.stringify(S)); } catch (e) { /* storage unavailable */ } }
@@ -1370,30 +1397,42 @@ async function startMic() {
   return true;
 }
 function stopMic() { if (listener) { listener.stop(); listener = null; } micUi(); }
-const BLOCKED = 'The microphone is blocked for this page. Click the icon at the left end of the address bar, allow the microphone, then press Turn on microphone again.';
-function micError(msg) { $('micLive').textContent = 'Microphone unavailable'; $('micHelp').textContent = msg; $('micHelp').classList.add('warn'); }
+const BLOCKED = 'The microphone is blocked for this page. Allow it in the browser’s settings for this site (on a computer: the icon at the left end of the address bar), then press Turn on microphone again.';
+// The mic status shows in two places: the card on the track menu and the top of the settings panel.
+function micStatus(live, help, warn) {
+  for (const [l, h] of [['micLive', 'micHelp'], ['dMicLive', 'dMicHelp']]) {
+    $(l).textContent = live; $(h).textContent = help; $(h).classList.toggle('warn', !!warn);
+  }
+}
+function micError(msg) { micStatus('Microphone unavailable', msg, true); }
 function micUi() {
   const on = !!listener;
   // Browsers only give the microphone to https pages (and localhost or a file on this computer).
-  // On a plain-http address, say so and show the one-time browser setting instead of a dead button.
+  // On a plain-http address, say so and offer the Library's https address (or, elsewhere, the
+  // one-time browser setting) instead of a dead button.
   const insecure = !window.isSecureContext;
-  $('micBtn').hidden = insecure;
+  $('micBtn').hidden = insecure; $('dMicBtn').hidden = insecure;
   $('micSecure').hidden = !insecure;
+  for (const id of ['secureLink', 'dSecureLink']) { $(id).hidden = !(insecure && SECURE_URL); if (SECURE_URL) $(id).href = SECURE_URL; }
   if (insecure) {
     $('originTxt').textContent = location.origin;
-    $('micLive').textContent = 'Microphone needs a secure page';
-    $('micHelp').classList.add('warn');
-    $('micHelp').textContent = `Browsers only allow the microphone on https pages, and ${location.host} is plain http. You can still tap the on-screen keys. To use the microphone at this address, change one browser setting:`;
+    $('micSecure').open = !SECURE_URL;
+    $('secureSummary').textContent = SECURE_URL ? 'Or keep this address: change a browser setting (Chrome or Edge)' : 'Change a browser setting (Chrome or Edge)';
+    micStatus('Microphone needs the secure address',
+      SECURE_URL
+        ? 'Browsers only allow the microphone on https pages. Open the game at the Library’s secure address. The first time, your browser asks about the Library’s certificate: choose Trust (in Shell) or Advanced, then continue. You can still tap the on-screen keys here.'
+        : `Browsers only allow the microphone on https pages, and ${location.host} is plain http. You can still tap the on-screen keys.`, true);
     $('startNote').textContent = 'Tap the on-screen keys to play.';
     return;
   }
+  $('dMicBtn').textContent = on ? 'Turn off microphone' : 'Turn on microphone';
+  $('dMicBtn').classList.toggle('primary', !on);
   $('micChip').classList.toggle('mic-on', on);
   $('micChipLabel').textContent = on ? 'Listening' : 'Mic off';
   $('micBtn').textContent = on ? 'Turn off microphone' : 'Turn on microphone';
   $('micBtn').classList.toggle('primary', !on);
-  $('micHelp').classList.remove('warn');
-  $('micHelp').textContent = on ? 'Play any key: its name lights up here and a ring marks it on the keyboard below.' : 'Turn it on so the game can hear your keyboard. Put the M-10’s speaker within a metre of this computer.';
-  $('micLive').textContent = on ? 'Listening…' : 'Microphone is off';
+  micStatus(on ? 'Listening…' : 'Microphone is off',
+    on ? 'Play any key: its name lights up at the top and a ring marks it on the keyboard.' : 'Turn it on so the game can hear your keyboard. Put the M-10’s speaker close to this device.');
   $('startNote').textContent = on ? (S.tuned ? 'Tuned to your keyboard.' : 'Tip: open Tuning and delay once so the game knows your keyboard’s octave.') : 'No microphone? You can still tap the on-screen keys.';
 }
 async function fillDevices() {
@@ -1406,6 +1445,8 @@ async function fillDevices() {
   } catch (e) { /* device list unavailable */ }
 }
 $('micBtn').addEventListener('click', () => { if (listener) stopMic(); else startMic(); });
+$('dMicBtn').addEventListener('click', () => { if (listener) stopMic(); else startMic(); });
+const NEED_MIC = () => window.isSecureContext ? 'Turn on the microphone first (top of this panel).' : 'The microphone needs the secure address: see the top of this panel.';
 $('micChip').addEventListener('click', () => { if (listener) openDrawer(); else startMic(); });
 $('micMore').addEventListener('click', openDrawer);
 $('openSettings').addEventListener('click', openDrawer);
@@ -1426,7 +1467,7 @@ function syncSettings() {
 function midiName(m) { return NAMES[((m % 12) + 12) % 12] + (Math.floor(m / 12) - 1); }
 
 $('tuneBtn').addEventListener('click', async () => {
-  if (!(await startMic())) { $('tuneOut').textContent = 'Turn on the microphone first.'; return; }
+  if (!(await startMic())) { $('tuneOut').textContent = NEED_MIC(); return; }
   $('tuneOut').textContent = 'Listening… hold down key 1 (the leftmost F).';
   listener.capture = [];
   const t0 = performance.now();
@@ -1449,7 +1490,7 @@ $('tuneBtn').addEventListener('click', async () => {
 
 let latTest = null;
 $('latBtn').addEventListener('click', async () => {
-  if (!(await startMic())) { $('latMsg').textContent = 'Turn on the microphone first.'; return; }
+  if (!(await startMic())) { $('latMsg').textContent = NEED_MIC(); return; }
   const period = 750, count = 8, t0 = performance.now() + 900;
   latTest = { flashes: [], hits: [] };
   $('latMsg').textContent = 'Play a key on each flash…';
