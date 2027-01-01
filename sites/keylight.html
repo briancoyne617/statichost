@@ -453,11 +453,11 @@ function boardRects(x0, width) {
 const SONGS = [
   {
     id: 'lean', title: 'Lean on Me', by: 'Bill Withers', bpm: 74, homeC: 19, homeChoices: [19, 7],
-    draft: 'Draft chart: notes from a public letter-note transcription, rhythm approximate. Will be synced to your PDF.',
+    draft: 'Notes match the Lean on Me tab (tab/lean-on-me-tab.pdf): verse 1, chorus, verse 2 (“Please swallow your pride”), chorus. The rhythm is approximate. Verses 3–4 are left out because no checked source spells out their notes.',
     sections: [
       { name: 'Verse 1', notes: 'C:.5 C:.5 D:.5 E:.5 F:1 F:.5 E:.5 D:.5 C:1.5 -:2  C:.5 D:.5 E:1 E:.5 D:1.5 -:4  C:.5 C:.5 D:.5 E:.5 F:1 -:1  F:.5 E:.5 D:.5 C:1 C:.5 D:.5 E:.5 B,:.5 C:2 -:5.5' },
       { name: 'Chorus', notes: 'E:1 D:1 C:2  E:.5 E:.5 D:1 D:.5 C:1.5  C:.5 C:.5 B,:1 A,:.5 G,:1.5  C:.5 D:.5 E:.5 E:.5 C:.5 D:1.5  C:.5 E:.5 E:1 D:.5 D:.5 C:1  C:.5 C:.5 B,:1 A,:.5 G,:1.5  E:.5 D:.5 C:1 C:.5 B,:.5 D:.5 C:2.5 -:2' },
-      { name: 'Verse 2', notes: 'C:.5 C:.5 D:.5 E:.5 F:1 F:.5 E:.5 D:.5 C:1.5 -:2  C:.5 D:.5 E:1 E:.5 D:1.5 -:4  C:.5 C:.5 D:.5 E:.5 F:1 -:1  F:.5 E:.5 D:.5 C:1 C:.5 D:.5 E:.5 B,:.5 C:2 -:5.5' },
+      { name: 'Verse 2', notes: 'C:.5 E:.5 E:1 D:.5 D:.5 C:1.5 -:3.5  C:.5 B,:.5 A,:1 G,:1.5 C:.5 D:.5 E:1 E:.5 D:1.5 -:4.5  C:.5 E:.5 E:1 D:.5 D:.5 C:1.5 C:.5 B,:.5 A,:1 G,:1.5 -:4  E:.5 D:.5 C:1 C:.5 B,:.5 C:2 -:3' },
       { name: 'Chorus 2', notes: 'E:1 D:1 C:2  E:.5 E:.5 D:1 D:.5 C:1.5  C:.5 C:.5 B,:1 A,:.5 G,:1.5  C:.5 D:.5 E:.5 E:.5 C:.5 D:1.5  C:.5 E:.5 E:1 D:.5 D:.5 C:1  C:.5 C:.5 B,:1 A,:.5 G,:1.5  E:.5 D:.5 C:1 C:.5 B,:.5 D:.5 C:3' },
     ],
   },
@@ -1306,7 +1306,7 @@ function renderMenu() {
     const m2 = document.createElement('span'); m2.textContent = `${s.bpm} bpm`;
     const m3 = document.createElement('span'); m3.textContent = `white keys ${Math.min(...whites)}–${Math.max(...whites)}`;
     meta.append(m1, m2, m3);
-    if (s.draft) { const d = document.createElement('span'); d.className = 'badge'; d.textContent = 'DRAFT CHART'; d.title = s.draft; meta.append(d); }
+    if (s.draft) { const d = document.createElement('span'); d.className = 'badge'; d.textContent = 'APPROX. RHYTHM'; d.title = s.draft; meta.append(d); }
     b.append(t, mini, sub, meta);
     b.addEventListener('click', () => { S.songId = s.id; save(); renderMenu(); });
     list.append(b);
