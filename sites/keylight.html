@@ -662,7 +662,10 @@ class Listener {
     const last = this.lastEmit;
     if (last && last.m === Math.round(midi) && pd.t - last.t < 150) return; // same key echoing, not a new press
     this.stable = { m: Math.round(midi), count: 99, t: pd.t };
-    this.emit({ time: pd.t, midi });
+    // Pitch trackers sometimes slip a whole octave on part of a press. Keep the octave relatives that
+    // showed up too, so the judge can give the benefit of the doubt instead of calling it a mistake.
+    const r = Math.round(midi), alts = [...new Set(fr.map(f => Math.round(f)))].filter(m => Math.abs(m - r) === 12);
+    this.emit({ time: pd.t, midi, alts });
   }
   emit(ev) { this.lastEmit = { m: Math.round(ev.midi), t: ev.time }; this.onEvent(ev); }
   detect() {
@@ -704,10 +707,13 @@ function midiToKey(midi) { return Math.round(midi - S.tuneCents / 100) - S.lowMi
 function foldKey(k) { while (k < 0) k += 12; while (k >= BOARD.count) k -= 12; return k; }
 function matches(heard, target) {
   if (heard === target) return true;
-  if (S.strictOctave) return false;
   const d = heard - target;
-  return ((d % 12) + 12) % 12 === 0 && Math.abs(d) <= 24;
+  if (((d % 12) + 12) % 12 !== 0) return false;
+  // Same note name off the end of the board: no key makes that sound, so the mic slipped an octave.
+  if (heard < 0 || heard >= BOARD.count) return true;
+  return !S.strictOctave && Math.abs(d) <= 24;
 }
+function hears(ev, target) { return matches(ev.key, target) || (ev.alts || []).some(k => matches(k, target)); }
 
 /* =====================================================================
    5. Game state and judging
@@ -790,7 +796,7 @@ function onNote(ev) {
     const t = target();
     if (!t) return;
     const ahead = t.beat - G.beat;
-    if (matches(ev.key, t.key)) { hitLearn(t); fx.heard.ok = true; return; }
+    if (hears(ev, t.key)) { hitLearn(t); fx.heard.ok = true; return; }
     if (ahead > 2) { flashKey(shown, 'heard'); return; } // noodling before the note is close: not a mistake
     judgeWrong(t, ev.key);
     return;
@@ -805,7 +811,7 @@ function onNote(ev) {
     const a = Math.abs(d);
     if (a > WIN.good) continue;
     if (a < nearAbs) { nearAbs = a; near = n; }
-    if (matches(ev.key, n.key) && a < bestAbs) { bestAbs = a; best = n; bestD = d; }
+    if (hears(ev, n.key) && a < bestAbs) { bestAbs = a; best = n; bestD = d; }
   }
   if (best) { hitPlay(best, bestAbs, bestD); fx.heard.ok = true; }
   else if (near) judgeWrong(near, ev.key);
@@ -841,7 +847,7 @@ function judgeWrong(n, heard) {
   G.mistakes.push({ kind: 'wrong', note: n, heard: shown });
   flashKey(shown, 'wrong');
   pop(shown, '✕ WRONG KEY', 'bad');
-  const sameName = BOARD.keys[shown].pc === BOARD.keys[n.key].pc;
+  const sameName = BOARD.keys[shown].pc === BOARD.keys[n.key].pc && shown !== n.key;
   coach('bad', sameName
     ? `Right note, wrong octave: you played the ${keyName(shown)} at ${keyWhere(shown)}. Use ${keyWhere(n.key)}.`
     : `Wrong key: you played ${keyName(shown)}. This note is ${keyName(n.key)} (${keyWhere(n.key)}).`, 2600);
@@ -1120,8 +1126,9 @@ function draw(now) {
     if (age > 900) { fx.pops.splice(i, 1); continue; }
     const k = 1 - age / 900, y = p.y - (reduceMotion ? 0 : age * 0.04);
     ctx.font = `700 ${p.kind === 'bad' ? 17 : 16}px ${FONT}`;
-    ctx.lineWidth = 4; ctx.strokeStyle = `rgba(8,10,22,${0.8 * k})`; ctx.strokeText(p.text, p.x, y);
-    ctx.fillStyle = p.kind === 'bad' ? C.miss : C.hit; ctx.globalAlpha = k; ctx.fillText(p.text, p.x, y); ctx.globalAlpha = 1;
+    const hw = ctx.measureText(p.text).width / 2 + 6, x = Math.max(hw, Math.min(g.W - hw, p.x));
+    ctx.lineWidth = 4; ctx.strokeStyle = `rgba(8,10,22,${0.8 * k})`; ctx.strokeText(p.text, x, y);
+    ctx.fillStyle = p.kind === 'bad' ? C.miss : C.hit; ctx.globalAlpha = k; ctx.fillText(p.text, x, y); ctx.globalAlpha = 1;
   }
 
   // count-in
@@ -1389,7 +1396,7 @@ async function startMic() {
   try { await actx.resume(); } catch (e) { /* resumes on next gesture */ }
   listener = new Listener(actx, stream, ev => {
     const key = midiToKey(ev.midi);
-    onNote({ key, time: ev.time - S.latency, rawTime: ev.time, src: 'mic', midi: ev.midi });
+    onNote({ key, time: ev.time - S.latency, rawTime: ev.time, src: 'mic', midi: ev.midi, alts: (ev.alts || []).map(m => midiToKey(m + (ev.midi - Math.round(ev.midi)))) });
     window.__m10log && window.__m10log.push({ t: ev.time, midi: ev.midi, key, state: G.state, beat: G.beat });
   });
   fillDevices();
@@ -1580,7 +1587,8 @@ window.__m10 = {
   state: () => ({ state: G.state, mode: G.mode, beat: G.beat, waiting: G.waiting, next: G.next, stats: G.stats && { ...G.stats }, score: G.score,
     mistakes: G.mistakes.map(m => ({ kind: m.kind, needed: m.note ? m.note.key : null, heard: m.heard ?? null })), mic: !!listener, msPerBeat: G.msPerBeat, fps: Math.round(fpsAvg), drops: listener ? listener.drops : 0 }),
   start: (songId, mode, speed, section) => { S.songId = songId; S.mode = mode; S.speed = speed; startSong(section || 0); },
-  inject: (key, msAgo) => onNote({ key, time: performance.now() - (msAgo || 0), src: 'test' }),
+  inject: (key, msAgo, alts) => onNote({ key, time: performance.now() - (msAgo || 0), src: 'test', alts }),
+  coachText: () => $('coachTxt').textContent,
   startMic, finish: () => finish(), chart: () => G.chart,
 };
 })();
